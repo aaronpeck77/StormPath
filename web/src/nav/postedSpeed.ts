@@ -3,11 +3,13 @@ import type { NavRoute, PostedSpeedSample } from "./types";
 /**
  * Master switch for every posted-limit display (phone Lim stat, Drive HUD,
  * CarPlay sign, companion chip). Build 564 drive test: Mapbox maxspeed / horizon
- * values lag zone changes by minutes and can't be trusted — Bill's call is to
- * show nothing until a reliably accurate source exists. Flip to true to
- * re-enable all surfaces at once.
+ * values lag zone changes by minutes and can't be trusted — Bill's call was to
+ * show nothing until a reliably accurate source exists. Re-enabled for the
+ * data-vs-plumbing forensic drive: the Lim trail in drive dumps records exactly
+ * what the sign displayed minute-by-minute so a test drive answers whether the
+ * failure was stale data or position misalignment.
  */
-export const SPEED_LIMIT_DISPLAY_ENABLED = false;
+export const SPEED_LIMIT_DISPLAY_ENABLED = true;
 
 /** Mapbox Directions `maxspeed` annotation entry → mph, or null when unknown / unlimited. */
 export function mapboxMaxSpeedToMph(entry: unknown): number | null {

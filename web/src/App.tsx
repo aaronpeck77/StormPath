@@ -108,6 +108,7 @@ import {
   noteDriveDiagRouteLock,
   noteDriveDiagRoutePick,
   noteDriveDiagYou,
+  noteSpeedLimitForDiag,
   setDriveDiagLiveLengthM,
   setDriveDiagRouteLengthM,
   setDriveDiagWxDiag,
@@ -2549,6 +2550,21 @@ export default function App() {
     activeProgressCalloutPanel.wxHeadline,
   ]);
 
+  /* Posted limit for every display surface — route-step maxspeed first, horizon
+   * as fallback, class estimate never. Hoisted so the diagnostic trail records
+   * exactly what the driver is being shown. */
+  const speedLimitDisplayMph = SPEED_LIMIT_DISPLAY_ENABLED
+    ? displayedPostedSpeedMph({ route: offRouteGuidanceRoute, alongMeters: userAlongGuidanceM }) ??
+      (postedMphIsClassEstimate ? null : postedMph)
+    : null;
+
+  /* Speed-source forensic: record what the sign actually displayed, transitions
+   * only, minute-anchored — the drive-dump trail that answers data-vs-plumbing. */
+  useEffect(() => {
+    if (!SPEED_LIMIT_DISPLAY_ENABLED || !navigationStarted) return;
+    noteSpeedLimitForDiag(speedLimitDisplayMph);
+  }, [speedLimitDisplayMph, navigationStarted]);
+
   useCarSessionPublish({
     navigationStarted,
     destinationLabel,
@@ -2559,10 +2575,7 @@ export default function App() {
     /* CarPlay sign prefers the route-step Directions maxspeed — it moves with
      * the road. Horizon limit is only a fallback, and the class estimate never
      * reaches the car (postedSpeedForDisplay classEstimate gate). */
-    speedLimitMph: SPEED_LIMIT_DISPLAY_ENABLED
-      ? displayedPostedSpeedMph({ route: offRouteGuidanceRoute, alongMeters: userAlongGuidanceM }) ??
-        (postedMphIsClassEstimate ? null : postedMph)
-      : null,
+    speedLimitMph: speedLimitDisplayMph,
     conditions: {
       items: navigationStarted ? routeAheadTimeline : [],
       userAlongMeters: userAlongGuidanceM,
@@ -3359,12 +3372,7 @@ export default function App() {
           destinationLabel={destinationLabel}
           etaMinutes={driveEtaMinutes ?? null}
           advisoryLine={carPlayAdvisoryLine}
-          speedLimitMph={
-            SPEED_LIMIT_DISPLAY_ENABLED
-              ? displayedPostedSpeedMph({ route: offRouteGuidanceRoute, alongMeters: userAlongGuidanceM }) ??
-                (postedMphIsClassEstimate ? null : postedMph)
-              : null
-          }
+          speedLimitMph={speedLimitDisplayMph}
           conditions={{
             items: routeAheadTimeline,
             userAlongMeters: userAlongGuidanceM,

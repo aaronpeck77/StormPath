@@ -57,6 +57,9 @@ export type DriveDiagSnapshot = {
   droneLast: string;
   /** Last few outcomes, e.g. Mp>Rt done · Rt>Dr fail47 */
   droneTrail: string;
+  /** Posted-limit display trail: minute-offset transitions, e.g. 2:?·3:45·7:55 —
+   *  what the sign showed when, no coordinates. The speed-source diagnostic. */
+  limTrail: string;
   radioHolds: number;
   radioHoldSec: number;
   radioHoldLongestSec: number;
@@ -296,6 +299,7 @@ function emptySnapshot(): DriveDiagSnapshot {
     droneWriteFail: 0,
     droneLast: "",
     droneTrail: "",
+    limTrail: "",
     radioHolds: 0,
     radioHoldSec: 0,
     radioHoldLongestSec: 0,
@@ -688,6 +692,26 @@ export function setDriveDiagMkDiag(line: string): void {
   persistDriveDiagSoon();
 }
 
+/**
+ * Posted-limit display recorder — the speed-source forensic. Appends the newly
+ * displayed value (or `?` for no-data) with its minute offset into the trip,
+ * but only when the value CHANGES, so the trail reads as transitions:
+ * `0:?·1:45·6:55` = no data at start, 45 sign appeared at minute 1, 55 at 6.
+ * Deliberately no coordinates — Bill maps minutes to his own drive memory.
+ */
+export function noteSpeedLimitForDiag(mph: number | null): void {
+  touchTripClock();
+  if (state.startedAtMs == null) return;
+  const min = Math.max(0, Math.floor((Date.now() - state.startedAtMs) / 60_000));
+  const val = mph != null && Number.isFinite(mph) ? String(Math.round(mph)) : "?";
+  const parts = state.limTrail ? state.limTrail.split("·") : [];
+  const last = parts.length ? parts[parts.length - 1]!.split(":")[1] : null;
+  if (last === val) return;
+  parts.push(`${min}:${val}`);
+  state.limTrail = parts.slice(-30).join("·");
+  persistDriveDiagSoon();
+}
+
 export function driveDiagSnapshot(): DriveDiagSnapshot {
   return { ...state };
 }
@@ -1074,6 +1098,7 @@ export function formatDriveDiagLines(
       snap.droneLast ? `, last ${snap.droneLast}` : ""
     }`,
     `Trail: ${snap.droneTrail || "none"}`,
+    ...(snap.limTrail ? [`Lim: ${snap.limTrail}`] : []),
     `Lean: ${snap.leanApplies} applies, max ${snap.leanMaxDeg}°, ${snap.leanDrops} drops`,
     ...(snap.wxDiag ? [`Wx: ${snap.wxDiag}`] : []),
     ...(snap.mkDiag ? [`Mk: ${snap.mkDiag}`] : []),
