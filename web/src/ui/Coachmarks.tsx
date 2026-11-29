@@ -33,7 +33,7 @@ import {
  */
 
 const VIEWPORT_PADDING = 12;
-const CARD_WIDTH = 280;
+export const COACHMARK_CARD_WIDTH = 280;
 /** Gap between the card edge and the target it points at. Larger than the old 16px so that
  * the card visibly clears the target — users specifically asked for more breathing room
  * between the tip and the thing it's explaining. */
@@ -49,7 +49,7 @@ const MIN_TARGET_SIZE = 12;
  * and only runs while at least one tip remains un-seen. */
 const POLL_INTERVAL_MS = 600;
 
-type Position = {
+export type CoachmarkPosition = {
   /** Final card top-left in px (clamped to the viewport). For above-anchored cards this is
    * where the card's BOTTOM edge should sit — combined with `anchorBottom: true` and a CSS
    * transform, the card pushes upward by its own rendered height so there's no chance of
@@ -83,13 +83,13 @@ function rectIsVisible(rect: DOMRect): boolean {
   return true;
 }
 
-function placeCard(rect: DOMRect | null, preferred: CoachmarkAnchor): Position {
+export function placeCoachmarkCard(rect: DOMRect | null, preferred: CoachmarkAnchor): CoachmarkPosition {
   if (!rect) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     return {
       top: Math.max(VIEWPORT_PADDING, vh / 2 - 80),
-      left: Math.max(VIEWPORT_PADDING, vw / 2 - CARD_WIDTH / 2),
+      left: Math.max(VIEWPORT_PADDING, vw / 2 - COACHMARK_CARD_WIDTH / 2),
       anchorBottom: false,
       highlight: null,
       side: "auto",
@@ -103,14 +103,14 @@ function placeCard(rect: DOMRect | null, preferred: CoachmarkAnchor): Position {
    * to the placement math. */
   const minCardHeight = 130;
 
-  const trySide = (side: CoachmarkAnchor): Position | null => {
+  const trySide = (side: CoachmarkAnchor): CoachmarkPosition | null => {
     if (side === "above") {
       /* Need at least MIN_ABOVE_HEIGHT pixels above the target to fit a card. */
       if (rect.top - CARD_GAP - VIEWPORT_PADDING < MIN_ABOVE_HEIGHT) return null;
       const left = clamp(
-        rect.left + rect.width / 2 - CARD_WIDTH / 2,
+        rect.left + rect.width / 2 - COACHMARK_CARD_WIDTH / 2,
         VIEWPORT_PADDING,
-        vw - CARD_WIDTH - VIEWPORT_PADDING
+        vw - COACHMARK_CARD_WIDTH - VIEWPORT_PADDING
       );
       return {
         /* `top` is where the card's BOTTOM edge should sit — translateY(-100%) handles the
@@ -126,14 +126,14 @@ function placeCard(rect: DOMRect | null, preferred: CoachmarkAnchor): Position {
       const top = rect.bottom + CARD_GAP;
       if (top + minCardHeight > vh - VIEWPORT_PADDING) return null;
       const left = clamp(
-        rect.left + rect.width / 2 - CARD_WIDTH / 2,
+        rect.left + rect.width / 2 - COACHMARK_CARD_WIDTH / 2,
         VIEWPORT_PADDING,
-        vw - CARD_WIDTH - VIEWPORT_PADDING
+        vw - COACHMARK_CARD_WIDTH - VIEWPORT_PADDING
       );
       return { top, left, anchorBottom: false, highlight: rectAsHighlight(rect), side };
     }
     if (side === "left") {
-      const left = rect.left - CARD_WIDTH - CARD_GAP;
+      const left = rect.left - COACHMARK_CARD_WIDTH - CARD_GAP;
       if (left < VIEWPORT_PADDING) return null;
       const top = clamp(
         rect.top + rect.height / 2 - minCardHeight / 2,
@@ -144,7 +144,7 @@ function placeCard(rect: DOMRect | null, preferred: CoachmarkAnchor): Position {
     }
     if (side === "right") {
       const left = rect.right + CARD_GAP;
-      if (left + CARD_WIDTH > vw - VIEWPORT_PADDING) return null;
+      if (left + COACHMARK_CARD_WIDTH > vw - VIEWPORT_PADDING) return null;
       const top = clamp(
         rect.top + rect.height / 2 - minCardHeight / 2,
         VIEWPORT_PADDING,
@@ -166,7 +166,7 @@ function placeCard(rect: DOMRect | null, preferred: CoachmarkAnchor): Position {
   }
   return {
     top: Math.max(VIEWPORT_PADDING, vh / 2 - minCardHeight / 2),
-    left: Math.max(VIEWPORT_PADDING, vw / 2 - CARD_WIDTH / 2),
+    left: Math.max(VIEWPORT_PADDING, vw / 2 - COACHMARK_CARD_WIDTH / 2),
     anchorBottom: false,
     highlight: rectAsHighlight(rect),
     side: "auto",
@@ -206,7 +206,7 @@ export function Coachmarks({
   /** The tip currently showing, or null when none is showing (either nothing un-seen has a
    * visible target right now, or we're between tips). */
   const [activeStep, setActiveStep] = useState<CoachmarkStep | null>(null);
-  const [position, setPosition] = useState<Position | null>(null);
+  const [position, setPosition] = useState<CoachmarkPosition | null>(null);
   /** Per-component tracking of which tips have been dismissed THIS session. Mirrors what's
    * already in localStorage but lets us update without a re-read after dismissal. */
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
@@ -264,7 +264,7 @@ export function Coachmarks({
       const rect = el?.getBoundingClientRect() ?? null;
       /* If the target disappeared between the queue picking it up and us measuring, fall
        * back to a centered placement rather than a janky off-screen card. */
-      setPosition(placeCard(rect, activeStep.preferredAnchor));
+      setPosition(placeCoachmarkCard(rect, activeStep.preferredAnchor));
     };
     measure();
     const raf = requestAnimationFrame(measure);
@@ -324,7 +324,7 @@ export function Coachmarks({
         style={{
           top: position.top,
           left: position.left,
-          width: CARD_WIDTH,
+          width: COACHMARK_CARD_WIDTH,
         }}
       >
       <div

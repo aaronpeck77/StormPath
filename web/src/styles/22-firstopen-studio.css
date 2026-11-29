@@ -1,0 +1,195 @@
+/* First-open studio (?studio=firstopen) — dev/review harness chrome.
+   The coachmark preview reuses 18-coachmarks.css classes; this is only the panel. */
+
+.fostudio {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 330px;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(12, 16, 24, 0.97);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  overflow-y: auto;
+}
+
+.fostudio__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fostudio__close {
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  cursor: pointer;
+}
+
+.fostudio__hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.5);
+  line-height: 1.4;
+}
+
+.fostudio__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fostudio__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: grab;
+  user-select: none;
+}
+
+.fostudio__row--sel {
+  border-color: rgba(56, 189, 248, 0.6);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.fostudio__grip {
+  color: rgba(255, 255, 255, 0.35);
+  cursor: grab;
+}
+
+.fostudio__num {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.45);
+  min-width: 14px;
+}
+
+.fostudio__rowtitle {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fostudio__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+.fostudio__dot--live {
+  background: #34d399;
+}
+
+.fostudio__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.fostudio__label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.fostudio__input,
+.fostudio__textarea {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.fostudio__textarea {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.fostudio__rowflex {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.fostudio__label--half {
+  flex: 1;
+}
+
+.fostudio__orderbtns {
+  display: flex;
+  gap: 6px;
+}
+
+.fostudio__orderbtns button {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fostudio__orderbtns button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fostudio__copy {
+  padding: 8px;
+  border-radius: 7px;
+  border: none;
+  background: #0ea5e9;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fostudio__spec {
+  font-family: monospace;
+  font-size: 10px;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.4);
+  color: rgba(255, 255, 255, 0.55);
+  resize: vertical;
+}
+
+@media (max-width: 700px) {
+  .fostudio {
+    width: 100%;
+    top: auto;
+    max-height: 55%;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+}

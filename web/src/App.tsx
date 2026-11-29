@@ -181,6 +181,7 @@ import { CollapsiblePanelSection } from "./ui/CollapsiblePanelSection";
 
 import { Coachmarks } from "./ui/Coachmarks";
 import { resetAllCoachmarks } from "./ui/coachmarks/firstLaunchSteps";
+import { FirstOpenStudio, firstOpenStudioActive } from "./ui/studio/FirstOpenStudio";
 import { pointAlongPolyline } from "./ui/geometryAlong";
 import type { NormalizedWeatherAlert } from "./weatherAlerts/types";
 import { useBasicAdMobBanner } from "./hooks/useBasicAdMobBanner";
@@ -427,6 +428,9 @@ export default function App() {
    * time the user encounters it. Persistence + queue logic live entirely in that component;
    * App.tsx just owns the replay-key bump used by About → Help → Replay quick tour. */
   const [coachmarksReplayKey, setCoachmarksReplayKey] = useState(0);
+  /* First-open studio (?studio=firstopen) — review harness for the opening
+   * sequence; replaces the live coachmark queue while open. */
+  const [firstOpenStudioOpen, setFirstOpenStudioOpen] = useState(() => firstOpenStudioActive());
   const handleReplayCoachmarks = () => {
     resetAllCoachmarks();
     setAboutOpen(false);
@@ -3933,7 +3937,11 @@ export default function App() {
         />
       ) : null}
 
-      <Coachmarks replayKey={coachmarksReplayKey} />
+      {firstOpenStudioOpen ? (
+        <FirstOpenStudio onClose={() => setFirstOpenStudioOpen(false)} />
+      ) : (
+        <Coachmarks replayKey={coachmarksReplayKey} />
+      )}
     </div>
   );
 }

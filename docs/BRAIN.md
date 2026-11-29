@@ -286,3 +286,33 @@ Feasibility notes (thinking only, no code): the corridor-overlap machinery built
 - **Branch map (Oct 24, 2026):** `master` is the live track — native Drive P1 graduated and is merged. `native/drive` remains on the remote for history. New work goes on short-lived feature branches → PR → `master`. TestFlight fires on every push to `master`; App Store workflow only when Bill explicitly asks.
 - **Priority 2** is offline trip download — revisit later, do not build until Bill asks. **Priority 3** is interstate / freeway jam bypass — **keep**, revisit later, do not build until Bill asks. Dark Sky is archive-only — do not pull it forward.
 - Implement other Brain ideas only when Bill explicitly asks
+
+## Competitive position — driving-weather niche (researched Nov 29, 2026)
+
+Category-by-category comparison vs the only three real niche players
+(Weather on the Way — leader, 20K ratings; Drive Weather; Highway Weather).
+Full reasoning in session; the durable facts:
+
+- **All three are planning companions, not navigators.** WotW says it in their
+  own marketing: "we are not a navigation app — keep your navigation app."
+  StormPath is the only product that IS both navigator and route-weather brain.
+  That is the moat. Navigation is brutally hard — that's why they all punt it.
+- **StormPath wins:** navigation integration, live traffic fusion, DOT hazard
+  awareness (42-state pipeline), offline corridors, voice copilot, no
+  two-app juggling.
+- **StormPath loses (today):** price ($49.99/yr vs WotW $20/yr — defensible
+  only because we're also the navigation app), trip-planning depth (their
+  7-day departure slider, unlimited stops/overnights, GPX import, 70+ countries),
+  live DOT traffic cameras (WotW has them, we don't — real gap, drivers love
+  cameras), ratings/trust (zero vs 20K), Android.
+- **Forecast accuracy is not a category.** Every app's reviews scream about
+  wrong forecasts — weather is hard, users blame the app. Noise, not signal.
+- **Their reviews hand us the pitch.** Real WotW complaints: "crashed 3 times
+  re-entering my destination driving in the rain" · "zoom in and you lose the
+  weather overlay, which is the entire point" · "when weather is quiet I just
+  use Apple Maps." Positioning sentence: **the weather app you never have to
+  leave when you start driving — because it's the one doing the driving.**
+- Growth sequencing (agreed): organic + review prompt first, capped ~$140
+  Apple Search Ads experiment only after ratings accumulate, agencies are
+  fantasy math at this stage ($2-5k/mo retainers need ~60 incremental
+  subscribers/month just to break even).
