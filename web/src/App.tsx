@@ -234,7 +234,7 @@ import { mapMatchingBuildAllowed } from "./services/mapboxMapMatching";
 import { useNavigationGuidance } from "./nav/useNavigationGuidance";
 import { applyPuckColor } from "./ui/puckColor";
 import { useSettingsStore } from "./state/settingsStore";
-import { allowUsSpeedLimitGuess, roadUsesMiles } from "./utils/displayUnits";
+import { roadUsesMiles } from "./utils/displayUnits";
 import { resolveGuidanceLanguage, weatherKitLanguageTag } from "./utils/guidanceLanguage";
 import { setMapboxSearchLanguage } from "./services/mapboxSearchBox";
 import { setWeatherKitLanguage } from "./services/weatherKitClient";
@@ -2268,7 +2268,6 @@ export default function App() {
     progressRailRoute,
     postedMph,
     postedMphIsClassEstimate,
-    postedMphFromHorizon,
     progressStripAlerts,
     routePlaceAnchors,
     dotEventMarkers,
@@ -3463,7 +3462,7 @@ export default function App() {
                     ? { text: "Planning your route…", tone: "info" }
                     : null
               }
-              speedLimitMph={speedLimitDisplayMph}
+              speedLimitMph={showCarPlayCompanion ? null : speedLimitDisplayMph}
               hazardApproachAlertsActive={hazardApproachAlertsActive}
               driveApproachBannerPick={driveApproachBannerPick}
               hazardTickerSlot={
@@ -3858,15 +3857,11 @@ export default function App() {
           handleGo={handleGo}
           showGo={Boolean(plan.routes.length > 0 && primaryRouteId && !navigationStarted)}
           speedMph={speedMph}
-          postedMph={
-            postedMph != null && postedMphIsClassEstimate && !allowUsSpeedLimitGuess(effectiveUserLngLat)
-              ? null
-              : postedMph
-          }
-          postedMphIsClassEstimate={
-            postedMphIsClassEstimate && allowUsSpeedLimitGuess(effectiveUserLngLat)
-          }
-          postedMphFromHorizon={postedMphFromHorizon}
+          /* Speed-over coloring shares the sign's directions value — one source
+           * of truth, so the two can never disagree on the same stretch. */
+          postedMph={speedLimitDisplayMph}
+          postedMphIsClassEstimate={false}
+          postedMphFromHorizon={false}
           useMiles={roadUsesMiles(effectiveUserLngLat)}
           handleStopAndClear={handleStopAndClear}
           hasTrip={Boolean(plan.routes.length > 0 || destLngLat)}

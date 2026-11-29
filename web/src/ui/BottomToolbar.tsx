@@ -13,7 +13,6 @@ import {
   formatEtaDurationToolbar,
 } from "./formatEta";
 import { displaySpeed, speedUnitLabel } from "../utils/displayUnits";
-import { SPEED_LIMIT_DISPLAY_ENABLED } from "../nav/postedSpeed";
 import { ROUTE_ACTIVE_COLOR } from "./mapRouteStyle";
 import { TABLET_LANDSCAPE_MQ } from "./LandscapeNavigationDock";
 const VIEW_CYCLE: { mode: MapViewMode; label: string; line: string }[] = [
@@ -108,7 +107,6 @@ export function BottomToolbar({
   postedMph,
   useMiles = true,
   postedMphIsClassEstimate = false,
-  postedMphFromHorizon = false,
   onStop,
   hasTrip,
   showReturnTripButton = false,
@@ -340,28 +338,6 @@ export function BottomToolbar({
                   <small> {speedUnitLabel(useMiles)}</small>
                 </span>
               </div>
-              {SPEED_LIMIT_DISPLAY_ENABLED ? (
-              <div className="nav-bottom-stat">
-                <span className="nav-bottom-stat-k">Lim</span>
-                <span
-                  className={`nav-bottom-stat-v${postedMphIsClassEstimate && !postedMphFromHorizon ? " nav-bottom-stat-v--limit-guess" : ""}`}
-                  title={
-                    postedMph == null
-                      ? "No reliable map limit here — obey posted road signs"
-                      : postedMphFromHorizon
-                        ? "Limit from the road ahead. Obey the posted sign."
-                        : postedMphIsClassEstimate
-                          ? "No map limit here — typical limit for this class of road. Obey posted road signs."
-                          : "Map estimate only — always obey posted road signs. Not for enforcement."
-                  }
-                >
-                  {postedMph != null ? displaySpeed(postedMph, useMiles) : "—"}
-                  {postedMph != null && !postedMphFromHorizon ? (
-                    <small>{postedMphIsClassEstimate ? " ~est" : " est"}</small>
-                  ) : null}
-                </span>
-              </div>
-              ) : null}
             </div>
           )}
         </div>

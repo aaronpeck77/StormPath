@@ -5,7 +5,6 @@ import {
 } from "../services/carSessionPublish";
 import { formatDistanceShort } from "../utils/formatDistance";
 import { formatMinutesAsHoursMinutes } from "./formatEta";
-import { SPEED_LIMIT_DISPLAY_ENABLED } from "../nav/postedSpeed";
 import { formatRouteAlertTiming, isAlertExpired } from "../nav/routeAlertTiming";
 import type { LngLat, RouteTurnStep } from "../nav/types";
 import type { RouteAlert } from "../nav/routeAlerts";
@@ -321,9 +320,6 @@ function CarPlayCompanionBody(p: Props) {
         ) : null}
         {p.advisoryLine ? <p className="cp-companion__advisory">{p.advisoryLine}</p> : null}
         <div className="cp-companion__meta">
-          {SPEED_LIMIT_DISPLAY_ENABLED && p.speedLimitMph != null && p.speedLimitMph > 0 ? (
-            <span className="cp-companion__chip">{Math.round(p.speedLimitMph)} mph limit</span>
-          ) : null}
           <span className="cp-companion__chip cp-companion__chip--dim">
             {Math.round(pct * 100)}% there
           </span>
