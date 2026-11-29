@@ -37,7 +37,10 @@ export function postedSpeedMphAt(
 ): number | null {
   const samples = route?.postedSpeedSamples;
   if (!samples?.length) return null;
-  if (alongMeters <= samples[0]!.alongMeters) return samples[0]!.mph;
+  if (alongMeters <= samples[0]!.alongMeters) {
+    const first = samples[0]!.mph;
+    return first > 0 ? first : null;
+  }
   let lo = 0;
   let hi = samples.length - 1;
   while (lo < hi) {
@@ -45,7 +48,11 @@ export function postedSpeedMphAt(
     if (samples[mid]!.alongMeters <= alongMeters) lo = mid;
     else hi = mid - 1;
   }
-  return samples[lo]!.mph;
+  /* mph 0 is an explicit unknown-coverage marker — the segment exists in the
+   * annotation but Mapbox has no limit for it. Returning the previous zone's
+   * value here is what made build 564 lie through whole neighborhoods. */
+  const mph = samples[lo]!.mph;
+  return mph > 0 ? mph : null;
 }
 
 /** Collapse consecutive identical limits (keeps first alongM per run). */

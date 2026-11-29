@@ -422,11 +422,14 @@ function buildPostedSpeedSamples(
     }
     for (let s = 0; s < maxspeed.length; s++) {
       const mph = mapboxMaxSpeedToMph(maxspeed[s]);
-      if (mph == null) continue;
       /* Annotation index s is the start vertex of segment s on the overview polyline. */
       const vi = Math.max(0, Math.min(overviewGeometry.length - 1, base + s));
       const alongOverview = cumulativeLengthToVertex(overviewGeometry, vi);
-      raw.push({ alongMeters: alongOverview * scale, mph });
+      /* Unknown segments are emitted as mph 0 markers, NOT skipped: the lookup
+       * forward-fills the last sample, so a silent gap would stretch the previous
+       * limit across the whole unannotated zone — the build-564 "lags by minutes"
+       * failure. An explicit marker lets the display honestly blank instead. */
+      raw.push({ alongMeters: alongOverview * scale, mph: mph ?? 0 });
     }
   }
   if (!raw.length) return undefined;

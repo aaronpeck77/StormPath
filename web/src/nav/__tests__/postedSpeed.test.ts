@@ -37,4 +37,32 @@ describe("postedSpeedMphAt", () => {
     expect(postedSpeedMphAt(undefined, 100)).toBeNull();
     expect(postedSpeedMphAt({}, 100)).toBeNull();
   });
+
+  it("never forward-fills a stale limit across unknown coverage (build-564 regression)", () => {
+    /* Highway 55 annotated, then coverage goes unknown entering town — the sign
+     * must blank, not hold 55 through the whole 30 zone. */
+    const gappy: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 55 },
+        { alongMeters: 1000, mph: 0 },
+        { alongMeters: 3000, mph: 30 },
+      ],
+    };
+    expect(postedSpeedMphAt(gappy, 500)).toBe(55);
+    expect(postedSpeedMphAt(gappy, 1500)).toBeNull();
+    expect(postedSpeedMphAt(gappy, 2999)).toBeNull();
+    expect(postedSpeedMphAt(gappy, 3000)).toBe(30);
+  });
+
+  it("blanks when the route STARTS in unknown coverage", () => {
+    const startsUnknown: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 0 },
+        { alongMeters: 800, mph: 45 },
+      ],
+    };
+    expect(postedSpeedMphAt(startsUnknown, 0)).toBeNull();
+    expect(postedSpeedMphAt(startsUnknown, 400)).toBeNull();
+    expect(postedSpeedMphAt(startsUnknown, 800)).toBe(45);
+  });
 });
