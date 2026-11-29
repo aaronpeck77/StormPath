@@ -339,7 +339,7 @@ export function AdvisoryLocalForecast({
     <section className="adv-dash adv-dash--here" aria-label={`Weather at ${areaLabel}`}>
       <header className="adv-dash__zone">
         <div className="adv-dash__zone-main">
-          <span className="adv-dash__zone-tag">Here</span>
+          <span className="adv-dash__zone-tag">Local Forecast</span>
           <span className="adv-dash__zone-place">{areaLabel}</span>
         </div>
         <span className="adv-dash__zone-meta" title={provider}>

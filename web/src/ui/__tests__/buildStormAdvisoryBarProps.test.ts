@@ -50,6 +50,8 @@ function baseInput(
     localForecastPanelLoading: false,
     weatherKitPrimary: true,
     forecastLngLat: [-88.9, 39.8] as [number, number],
+    tioRouteForecast: null,
+    destinationLabel: null,
     onOpenSubscription: vi.fn(),
     basicStatusPanelPromos: null,
     showDataSaverHint: false,

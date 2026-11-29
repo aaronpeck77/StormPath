@@ -2,6 +2,7 @@ import type { StormAdvisoryBarProps } from "./StormAdvisoryBar";
 import type { AdvisoryExpandedModel } from "./advisoryExpandedModel";
 import { AdvisoryLocalForecast } from "./AdvisoryLocalForecast";
 import { AdvisoryRouteHazardsPanel } from "./AdvisoryRouteHazardsPanel";
+import { AdvisoryDestinationForecast } from "./AdvisoryDestinationForecast";
 import { BasicAdStrip } from "./BasicAdStrip";
 import {
   DATA_SAVER_ADVISORY_DETAIL,
@@ -51,6 +52,7 @@ export function AdvisoryExpandedSections({
     basicStatusPanelPromos = null,
     onOpenSubscription,
     highlightedHazardId = null,
+    destinationArrival = null,
   } = p;
 
   return (
@@ -120,6 +122,10 @@ export function AdvisoryExpandedSections({
           weatherKitPrimary={weatherKitPrimary}
           forecastLngLat={forecastLngLat}
         />
+      ) : null}
+
+      {destinationArrival ? (
+        <AdvisoryDestinationForecast arrival={destinationArrival} />
       ) : null}
 
       {!basicNavAdvisoryMode ? (

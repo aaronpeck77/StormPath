@@ -18,6 +18,8 @@ import type { CorridorTimingExplainLine } from "../nav/corridorTimingExplain";
 import { buildPassengerAdvisoryLine } from "../nav/passengerAdvisory";
 import type { RoutePlaceAnchor } from "../nav/routePlaceReference";
 import type { RouteTurnStep } from "../nav/types";
+import type { RouteForecast } from "../services/tomorrowIo";
+import { deriveDestinationArrival } from "../forecast/destinationArrival";
 
 /**
  * StormAdvisoryBar prop assembly — Phase 3b.
@@ -75,6 +77,10 @@ export type BuildStormAdvisoryBarPropsInput = {
   tioMinutePrecip: MinutePrecipForecast | null;
   localHourlyForecast: PointHourlyForecast | null;
   localDailyForecast: PointDailyForecast | null;
+  /** Corridor forecast for the active/focused route — final interval is the
+   * destination at arrival time. Plus-only surfacing downstream. */
+  tioRouteForecast: RouteForecast | null;
+  destinationLabel: string | null;
   localForecastNwsAlerts: NormalizedWeatherAlert[];
   localForecastPanelLoading: boolean;
   weatherKitPrimary: boolean;
@@ -138,6 +144,8 @@ export function buildStormAdvisoryBarProps(
     tioMinutePrecip,
     localHourlyForecast,
     localDailyForecast,
+    tioRouteForecast,
+    destinationLabel,
     localForecastNwsAlerts,
     localForecastPanelLoading,
     weatherKitPrimary,
@@ -218,6 +226,13 @@ export function buildStormAdvisoryBarProps(
     /* 24h / 7-day / location NWS alerts — Plus only. */
     hourlyForecast: isPlus ? localHourlyForecast : null,
     dailyForecast: isPlus ? localDailyForecast : null,
+    destinationArrival: isPlus
+      ? deriveDestinationArrival({
+          forecast: tioRouteForecast,
+          destinationLabel,
+          etaMinutes: driveEtaMinutes ?? planEtaMinutes,
+        })
+      : null,
     localForecastNwsAlerts: isPlus ? localForecastNwsAlerts : [],
     nwsForecastLoading: plusNwsLoading,
     nwsForecastError: isPlus ? stormError : null,

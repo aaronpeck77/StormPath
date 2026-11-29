@@ -212,6 +212,10 @@
   border-color: rgba(251, 191, 36, 0.18);
 }
 
+.adv-dash--dest {
+  border-color: rgba(52, 211, 153, 0.22);
+}
+
 .adv-dash__zone {
   display: flex;
   align-items: center;
@@ -227,6 +231,25 @@
 
 .adv-dash--route .adv-dash__zone {
   border-bottom: 1px solid rgba(251, 191, 36, 0.12);
+}
+
+.adv-dash--dest .adv-dash__zone {
+  border-bottom: 1px solid rgba(52, 211, 153, 0.14);
+}
+
+.adv-dash__dest-headline {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1.3;
+}
+
+.adv-dash__dest-detail {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.35;
 }
 
 .adv-dash__zone + .adv-dash__block,

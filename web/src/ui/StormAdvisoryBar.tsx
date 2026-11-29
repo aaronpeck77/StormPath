@@ -222,6 +222,9 @@ export type StormAdvisoryBarProps = SharedProps & {
   hourlyForecast?: PointHourlyForecast | null;
   /** Multi-day outlook (WeatherKit forecastDaily). */
   dailyForecast?: PointDailyForecast | null;
+  /** Plus: destination weather at arrival time — the corridor forecast's final
+   * interval surfaced as the answer to "what's it going to be when I get there". */
+  destinationArrival?: import("../forecast/destinationArrival").DestinationArrivalForecast | null;
   /** NWS alerts merged for local forecast (corridor + near you + route context). */
   localForecastNwsAlerts?: NormalizedWeatherAlert[];
   nwsForecastLoading?: boolean;

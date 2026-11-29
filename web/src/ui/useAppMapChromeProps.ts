@@ -33,7 +33,8 @@ type StoreSourcedStormAdvisoryFields =
   | "stormCorridorAlertsLength"
   | "stormMapHasFeatures"
   | "settingStormEnabled"
-  | "settingTrafficEnabled";
+  | "settingTrafficEnabled"
+  | "destinationLabel";
 
 type StormAdvisoryBarChromeInput = Omit<
   BuildStormAdvisoryBarPropsInput,
@@ -66,6 +67,7 @@ export type UseAppMapChromePropsInput = {
 export function useAppMapChromeProps(input: UseAppMapChromePropsInput) {
   const navigationStarted = useTripPlanStore((s) => s.navigationStarted);
   const destLngLat = useTripPlanStore((s) => s.destLngLat);
+  const destinationLabel = useTripPlanStore((s) => s.destinationLabel);
   const viaStops = useTripPlanStore((s) => s.viaStops);
   const viewMode = useTripPlanStore((s) => s.viewMode);
   const planRoutesLength = useTripPlanStore((s) => s.plan.routes.length);
@@ -108,6 +110,7 @@ export function useAppMapChromeProps(input: UseAppMapChromePropsInput) {
 
   const stormAdvisoryBarProps = buildStormAdvisoryBarProps({
     ...restStormAdvisoryBar,
+    destinationLabel,
     navigationStarted,
     stormBarExpanded,
     stormLoading,

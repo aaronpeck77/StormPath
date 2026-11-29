@@ -3206,6 +3206,7 @@ export default function App() {
     },
     stormAdvisoryBar: {
       isPlus,
+      tioRouteForecast,
       allDisplayableAlerts,
       nwsAlertsForGuidanceAdvisory,
       stormNwsPuckInside,
