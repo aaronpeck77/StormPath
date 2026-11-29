@@ -62,6 +62,15 @@ export function useProgressRailChrome(deps: UseProgressRailChromeDeps) {
     });
   }, [radarMapOverlayOn, radarFrameUtcSec]);
 
+  /* Compact clock for inside the Rad button — 12h numbers, no AM/PM (the radar
+   * frame is always within minutes of now; the meridiem is noise at that size). */
+  const radarFrameClockCompact = useMemo(() => {
+    if (!radarMapOverlayOn || radarFrameUtcSec == null) return null;
+    const d = new Date(radarFrameUtcSec * 1000);
+    const h = d.getHours() % 12 || 12;
+    return `${h}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }, [radarMapOverlayOn, radarFrameUtcSec]);
+
   const radarFrameTimeLabel = useMemo(() => {
     if (!radarFrameClockLabel) return null;
     return new Date(radarFrameUtcSec! * 1000).toLocaleString(undefined, {
@@ -77,6 +86,7 @@ export function useProgressRailChrome(deps: UseProgressRailChromeDeps) {
     showProgressRail,
     progressStripRouteColor,
     radarFrameClockLabel,
+    radarFrameClockCompact,
     radarFrameTimeLabel,
   };
 }

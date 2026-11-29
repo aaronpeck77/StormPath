@@ -167,6 +167,8 @@ type Props = {
   tripBriefingPill?: ReactNode;
   radarMapOverlayOn: boolean;
   radarFrameTimeLabel: string | null;
+  /** Compact no-meridiem radar clock for inside the Rad button. */
+  radarFrameClockCompact?: string | null;
 
   /* Plan-stack "My location" recenter */
   planRoutesLength: number;
@@ -285,6 +287,7 @@ export function AppBottomChrome({
   tripBriefingPill,
   radarMapOverlayOn,
   radarFrameTimeLabel,
+  radarFrameClockCompact = null,
   planRoutesLength,
   userLngLat,
   onRecenterPlanningPuck,
@@ -799,6 +802,8 @@ export function AppBottomChrome({
           viewCycleDisabled={!navigationStarted}
           driveEtaMinutes={driveEtaMinutes}
           destLngLat={destLngLat}
+          radarClockCompact={radarFrameClockCompact}
+
           showRadar={radarMapOverlayOn}
           onToggleRadar={onToggleRadar}
           radarEnabled={settingRadarEnabled}

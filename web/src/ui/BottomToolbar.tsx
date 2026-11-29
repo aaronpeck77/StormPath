@@ -68,6 +68,8 @@ type Props = {
   /** When false, hide the Rad button entirely (not just inactive). */
   showRadarButton?: boolean;
   radarEnabled?: boolean;
+  /** Compact no-meridiem mosaic time shown inside the Rad button when radar is on. */
+  radarClockCompact?: string | null;
   /** Driver left the locked route — choose stay vs return. */
   showOffRouteBanner?: boolean;
   offRouteRejoinActive?: boolean;
@@ -122,6 +124,7 @@ export function BottomToolbar({
   onToggleRadar,
   showRadarButton = true,
   radarEnabled = true,
+  radarClockCompact = null,
   showOffRouteBanner = false,
   offRouteRejoinActive = false,
   offRouteRejoinDistanceLabel = null,
@@ -425,7 +428,7 @@ export function BottomToolbar({
                 disabled={!radarEnabled}
               >
                 <span className="nav-mode-sq--radar__name">Rad</span>
-                <span className="nav-mode-sq--radar__state">{showRadar ? "On" : "Off"}</span>
+                <span className="nav-mode-sq--radar__state">{showRadar ? radarClockCompact ?? "On" : "Off"}</span>
               </button>
             )}
             {routeUi && showGo && (

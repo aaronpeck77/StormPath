@@ -2692,7 +2692,7 @@ export default function App() {
     showStormAdvisoryChrome,
     showProgressRail,
     progressStripRouteColor,
-    radarFrameClockLabel,
+    radarFrameClockCompact,
     radarFrameTimeLabel,
   } = useProgressRailChrome({
     isPlus,
@@ -3463,8 +3463,7 @@ export default function App() {
                     ? { text: "Planning your route…", tone: "info" }
                     : null
               }
-              radarMapOverlayOn={radarMapOverlayOn}
-              radarFrameClockLabel={radarFrameClockLabel}
+              speedLimitMph={speedLimitDisplayMph}
               hazardApproachAlertsActive={hazardApproachAlertsActive}
               driveApproachBannerPick={driveApproachBannerPick}
               hazardTickerSlot={
@@ -3795,6 +3794,7 @@ export default function App() {
           }
           radarMapOverlayOn={radarMapOverlayOn}
           radarFrameTimeLabel={radarFrameTimeLabel}
+          radarFrameClockCompact={radarFrameClockCompact}
           planRoutesLength={plan.routes.length}
           userLngLat={userLngLat}
           onRecenterPlanningPuck={() => {

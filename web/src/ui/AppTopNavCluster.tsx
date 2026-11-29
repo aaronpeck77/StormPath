@@ -1,3 +1,4 @@
+import { SpeedLimitSign } from "./SpeedLimitSign";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { LngLat, RouteTurnStep } from "../nav/types";
 import type { PersonalForkOffer } from "../personalForks";
@@ -30,8 +31,8 @@ type Props = {
   activityBusyLabel: string | null;
   /** Short status chip (refresh, route saved). Sits under the advisory bar. */
   dockNote: { text: string; tone: "warn" | "info" } | null;
-  radarMapOverlayOn: boolean;
-  radarFrameClockLabel: string | null;
+  /** Sourced posted limit for the floating sign, or null — never an estimate. */
+  speedLimitMph?: number | null;
   hazardApproachAlertsActive: boolean;
   driveApproachBannerPick: DriveApproachBannerPick;
   /** Jam-hop strip — rendered inside the cluster so it gets sizing + pointer events. */
@@ -69,8 +70,7 @@ export function AppTopNavCluster({
   isPlus,
   activityBusyLabel,
   dockNote,
-  radarMapOverlayOn,
-  radarFrameClockLabel,
+  speedLimitMph = null,
   hazardApproachAlertsActive,
   driveApproachBannerPick,
   jamHopSlot = null,
@@ -125,13 +125,9 @@ export function AppTopNavCluster({
               </div>
             </LandscapeDockContent>
           ) : null}
-          {radarMapOverlayOn && radarFrameClockLabel ? (
-            <div
-              className="map-radar-frame-time-cluster"
-              aria-live="polite"
-              title="Radar mosaic time (local)"
-            >
-              {radarFrameClockLabel}
+          {navigationStarted && speedLimitMph != null && speedLimitMph > 0 ? (
+            <div className="map-speed-limit-sign-cluster">
+              <SpeedLimitSign mph={speedLimitMph} />
             </div>
           ) : null}
           <AppDriveApproachBanner

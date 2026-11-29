@@ -33,6 +33,44 @@
   white-space: nowrap;
 }
 
+/* Floating speed-limit sign — top-left under the advisory strip while navigating.
+   US R2-1 look: white panel, thin black border, SPEED LIMIT microcaps over the number. */
+.map-speed-limit-sign-cluster {
+  align-self: flex-start;
+  margin-top: 4px;
+  margin-left: 6px;
+  pointer-events: none;
+}
+
+.speed-limit-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 6px 4px;
+  background: #fff;
+  border: 1.5px solid #111;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  line-height: 1;
+  min-width: 40px;
+}
+
+.speed-limit-sign__caps {
+  font-size: 0.42rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111;
+}
+
+.speed-limit-sign__num {
+  margin-top: 1px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Route planning ? My location in dock beside address (right edge = bottom panel) */
 .nav-recenter-puck-btn {
   box-sizing: border-box;
