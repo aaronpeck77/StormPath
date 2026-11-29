@@ -1,3 +1,4 @@
+import { letterAddressLines } from "./letterAddress";
 import type { DestinationArrivalForecast } from "../forecast/destinationArrival";
 import { fahrenheitToCelsius, mphToKmh, weatherUsesFahrenheit, roadUsesMiles } from "../utils/displayUnits";
 
@@ -26,12 +27,21 @@ export function AdvisoryDestinationForecast({
       className="adv-dash adv-dash--dest"
       aria-label={`Destination forecast for ${arrival.destinationLabel}`}
     >
-      <header className="adv-dash__zone">
-        <div className="adv-dash__zone-main">
-          <span className="adv-dash__zone-tag">Destination Forecast</span>
-          <span className="adv-dash__zone-place">{arrival.destinationLabel}</span>
+      <header className="adv-dash__zone adv-dash__zone--letter">
+        <div className="adv-dash__zone-addr">
+          {letterAddressLines(arrival.destinationLabel).map((line) => (
+            <span className="adv-dash__zone-addr-line" key={line}>
+              {line}
+            </span>
+          ))}
+          <span className="adv-dash__zone-note">
+            Conditions for where you are going, when you get there
+          </span>
         </div>
-        <span className="adv-dash__zone-meta">arriving {arrival.arriveClockLabel}</span>
+        <div className="adv-dash__zone-side">
+          <span className="adv-dash__zone-tag adv-dash__zone-tag--dest">Destination Forecast</span>
+          <span className="adv-dash__zone-meta">arriving {arrival.arriveClockLabel}</span>
+        </div>
       </header>
 
       <div className="adv-dash__block adv-dash__block--now">

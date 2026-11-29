@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { letterAddressLines } from "./letterAddress";
 import type { LngLat } from "../nav/types";
 import type { CurrentNowcast } from "../services/openWeatherClient";
 import type { MinutePrecipForecast, PointDailyForecast, PointHourlyForecast } from "../services/tomorrowIo";
@@ -337,14 +338,21 @@ export function AdvisoryLocalForecast({
 
   return (
     <section className="adv-dash adv-dash--here" aria-label={`Weather at ${areaLabel}`}>
-      <header className="adv-dash__zone">
-        <div className="adv-dash__zone-main">
-          <span className="adv-dash__zone-tag">Local Forecast</span>
-          <span className="adv-dash__zone-place">{areaLabel}</span>
+      <header className="adv-dash__zone adv-dash__zone--letter">
+        <div className="adv-dash__zone-addr">
+          {letterAddressLines(areaLabel).map((line) => (
+            <span className="adv-dash__zone-addr-line" key={line}>
+              {line}
+            </span>
+          ))}
+          <span className="adv-dash__zone-note">Conditions where you are now</span>
         </div>
-        <span className="adv-dash__zone-meta" title={provider}>
-          {metaUpdated ?? provider}
-        </span>
+        <div className="adv-dash__zone-side">
+          <span className="adv-dash__zone-tag">Local Forecast</span>
+          <span className="adv-dash__zone-meta" title={provider}>
+            {metaUpdated ?? provider}
+          </span>
+        </div>
       </header>
 
       {forecastLoading && !hasNow && !hasNextHour && !hasDay && !showWeekSection ? (
