@@ -43,6 +43,7 @@
     "@stormpath/device-motion": "file:./plugins/stormpath-device-motion",
     "@stormpath/mapbox-navigation": "file:./plugins/stormpath-mapbox-navigation",
     "@stormpath/speech": "file:./plugins/stormpath-speech",
+    "@stormpath/store-review": "file:./plugins/stormpath-store-review",
     "@turf/along": "^7.4.0",
     "@turf/bearing": "^7.4.0",
     "@turf/boolean-intersects": "^7.4.0",

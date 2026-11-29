@@ -1,0 +1,22 @@
+{
+  "name": "@stormpath/store-review",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SKStoreReviewController bridge — asks happy drivers for an App Store rating at the right moment.",
+  "main": "dist/esm/index.js",
+  "module": "dist/esm/index.js",
+  "types": "dist/esm/index.d.ts",
+  "files": [
+    "dist/",
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "peerDependencies": {
+    "@capacitor/core": ">=8.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

@@ -39,6 +39,7 @@ import { useCarPlayActive } from "./hooks/useCarPlayActive";
 import { useCarPlaySessionPair } from "./hooks/useCarPlaySessionPair";
 import { useCarPlayHazardAlerts } from "./hooks/useCarPlayHazardAlerts";
 import { attachCarPlayGuidance, detachCarPlayGuidance } from "./services/carSessionPublish";
+import { noteTripCompletedForReview } from "./review/reviewPrompt";
 import { CarPlayCompanionView } from "./ui/CarPlayCompanionView";
 import { pickAdvisoryVoiceLine } from "./nav/advisoryVoice";
 import { SPEED_LIMIT_DISPLAY_ENABLED } from "./nav/postedSpeed";
@@ -1184,6 +1185,9 @@ export default function App() {
     routingPreferenceRef,
     offRouteConfirmedRef,
     carPlayAlternates: carPlayAlternateLines,
+    onSessionEnded: (reason) => {
+      if (reason === "arrived") noteTripCompletedForReview();
+    },
   });
 
   /** After a mid-trip stop/destination replan lands: adopt the fresh locked
