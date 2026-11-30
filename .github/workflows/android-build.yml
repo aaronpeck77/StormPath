@@ -1,0 +1,105 @@
+# Android debug APK validation — cheap Linux runner, separate from the macOS iOS pipeline.
+# Runs on Android feature branches and manually. It does not upload to Google Play.
+name: Android Build
+
+on:
+  push:
+    branches: ["android/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Require Mapbox public token
+        env:
+          VITE_MAPBOX_TOKEN: ${{ secrets.VITE_MAPBOX_TOKEN }}
+        run: |
+          if [ -z "${VITE_MAPBOX_TOKEN:-}" ]; then
+            echo "::error::GitHub secret VITE_MAPBOX_TOKEN is missing."
+            exit 1
+          fi
+
+      - name: Build web app (TestFlight mode)
+        run: npm run build:testflight
+        working-directory: web
+        env:
+          VITE_MAPBOX_TOKEN: ${{ secrets.VITE_MAPBOX_TOKEN }}
+          VITE_TOMORROW_IO_API_KEY: ${{ secrets.VITE_TOMORROW_IO_API_KEY }}
+          VITE_TOMORROW_IO_TILE_PROXY_URL: ${{ secrets.VITE_TOMORROW_IO_TILE_PROXY_URL }}
+          VITE_RAINVIEWER_TILE_PROXY_URL: ${{ secrets.VITE_RAINVIEWER_TILE_PROXY_URL }}
+          VITE_DOT_FEED_URL: ${{ secrets.VITE_DOT_FEED_URL }}
+          VITE_OPENWEATHER_API_KEY: ${{ secrets.VITE_OPENWEATHER_API_KEY }}
+          VITE_WEATHERKIT_ENABLED: ${{ secrets.VITE_WEATHERKIT_ENABLED }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_OPS_USAGE_INGEST_TOKEN: ${{ secrets.VITE_OPS_USAGE_INGEST_TOKEN }}
+          VITE_STORMY_CLIENT_TOKEN: ${{ secrets.VITE_STORMY_CLIENT_TOKEN }}
+
+      - name: Capacitor sync Android
+        run: npx cap sync android
+        working-directory: web
+
+      - name: Install Android SDK components
+        run: |
+          set -euo pipefail
+          ANDROID_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$ANDROID_ROOT" ]; then
+            echo "::error::Neither ANDROID_HOME nor ANDROID_SDK_ROOT is set on this runner."
+            exit 1
+          fi
+          SDKMANAGER="$ANDROID_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$ANDROID_ROOT/cmdline-tools/bin/sdkmanager"
+          fi
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under $ANDROID_ROOT/cmdline-tools."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        working-directory: web/android
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: StormPath-android-debug-${{ github.run_number }}.apk
+          path: web/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
