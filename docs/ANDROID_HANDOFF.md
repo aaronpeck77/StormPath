@@ -4,7 +4,7 @@ You are picking up a **brand-new Android port** of StormPath. This document is y
 
 ## Current status — 2026-11-30: read this before the original plan
 
-**Do not restart at step zero.** The Android shell, native navigation bridge, small native bridges, monetization plumbing, CI debug workflow, and release-signing plumbing are already implemented and emulator-verified on branch `android/scaffold`. The branch is **local only** because Bill has not authorized a push.
+**Do not restart at step zero.** The Android shell, native navigation bridge, small native bridges, monetization plumbing, CI debug workflow, and release-signing plumbing are already implemented and emulator-verified on branch `android/scaffold`. Bill authorized pushing the branch on 2026-11-30; it now exists on GitHub but has **not** been merged toward `master`.
 
 Local commits so far, oldest to newest:
 
@@ -29,17 +29,17 @@ Verified state on 2026-11-30:
 - Emulator plugin smoke: TTS `speak` returned `spoke:true` and uses navigation-guidance audio focus; `stop`/`isSpeaking` work; one-shot speech recognition returned safely with an empty transcript in the emulator; device motion returned `unknown` or `still` depending on emulator sensor state; Play review returned `ok:false`, expected before a real Play listing.
 - The merged manifest contains Mapbox's `NavigationNotificationService` with `foregroundServiceType="location"`, plus `POST_NOTIFICATIONS`, location, activity-recognition, microphone, and AdMob-related permissions. Emulator notification permission is granted.
 
-Known gaps / do not overclaim:
+Known gaps, limits, and CI status — do not overclaim:
 
 - Android offline trip packs are not implemented; `startTripPack` rejects. The web offline tile cache still exists, but native offline routing parity with iOS is future work.
 - Android Auto / car-session is intentionally out of scope.
-- The CI workflow has never run because the branch is local.
+- The first Android CI run passed on GitHub in 3m55s after the branch push (`Android Build` run `46493423819`) and uploaded the debug APK artifact.
 - Emulator testing cannot prove real GPS, battery, backgrounding, audio ducking in a car, or Play review behavior. Bill eventually needs a real Android phone.
 - Full all-ABI release AAB was about 81 MB locally; Play serves device-specific splits from it. An earlier arm64-only verification build was about 34 MB.
 
 Bill-only gates before Play or public testing:
 
-1. Decide when the `android/scaffold` branch may be pushed and whether/when it should merge toward `master`. Do not decide this for him.
+1. Decide whether/when `android/scaffold` should merge toward `master`. Do not decide this for him; merging to `master` can trigger the expensive iOS pipeline.
 2. Create/verify a Google Play Console account ($25 one-time) and complete Google's identity requirements.
 3. Create the Android upload signing key, choose custody/password storage, and back it up safely. Play App Signing reduces the catastrophic-loss risk, but the upload key still matters. After it exists, put local credentials in ignored `web/android/keystore.properties` or CI secrets.
 4. Create the Android app in AdMob, then one banner unit; set `ADMOB_APPLICATION_ID_ANDROID` and `VITE_ADMOB_BANNER_UNIT_ID_ANDROID` in local/CI environments.
