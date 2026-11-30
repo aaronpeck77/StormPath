@@ -20,5 +20,14 @@ project(':capacitor-preferences').projectDir = new File('../node_modules/@capaci
 include ':revenuecat-purchases-capacitor'
 project(':revenuecat-purchases-capacitor').projectDir = new File('../node_modules/@revenuecat/purchases-capacitor/android')
 
+include ':stormpath-device-motion'
+project(':stormpath-device-motion').projectDir = new File('../plugins/stormpath-device-motion/android')
+
 include ':stormpath-mapbox-navigation'
 project(':stormpath-mapbox-navigation').projectDir = new File('../plugins/stormpath-mapbox-navigation/android')
+
+include ':stormpath-speech'
+project(':stormpath-speech').projectDir = new File('../plugins/stormpath-speech/android')
+
+include ':stormpath-store-review'
+project(':stormpath-store-review').projectDir = new File('../plugins/stormpath-store-review/android')

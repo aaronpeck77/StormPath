@@ -15,7 +15,10 @@ dependencies {
     implementation project(':capacitor-network')
     implementation project(':capacitor-preferences')
     implementation project(':revenuecat-purchases-capacitor')
+    implementation project(':stormpath-device-motion')
     implementation project(':stormpath-mapbox-navigation')
+    implementation project(':stormpath-speech')
+    implementation project(':stormpath-store-review')
 
 }
 
