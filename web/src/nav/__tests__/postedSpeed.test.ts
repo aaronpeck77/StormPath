@@ -54,6 +54,60 @@ describe("postedSpeedMphAt", () => {
     expect(postedSpeedMphAt(gappy, 3000)).toBe(30);
   });
 
+  it("holds the last limit across SHORT unknown gaps (flicker fix)", () => {
+    /* Fragmentary coverage: 55 zone, then a 200m un-annotated gap, then coverage resumes.
+     * The sign should ride through the small gap instead of blinking off. */
+    const fragmentary: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 55 },
+        { alongMeters: 1000, mph: 0 },
+        { alongMeters: 1200, mph: 55 },
+      ],
+    };
+    expect(postedSpeedMphAt(fragmentary, 1050)).toBe(55);
+    expect(postedSpeedMphAt(fragmentary, 1199)).toBe(55);
+    expect(postedSpeedMphAt(fragmentary, 1200)).toBe(55);
+  });
+
+  it("blanks when the unknown gap runs LONGER than the hold distance", () => {
+    const longGap: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 55 },
+        { alongMeters: 1000, mph: 0 },
+        { alongMeters: 3000, mph: 30 },
+      ],
+    };
+    expect(postedSpeedMphAt(longGap, 1100)).toBe(55);
+    expect(postedSpeedMphAt(longGap, 1399)).toBe(55);
+    expect(postedSpeedMphAt(longGap, 1401)).toBeNull();
+    expect(postedSpeedMphAt(longGap, 2999)).toBeNull();
+    expect(postedSpeedMphAt(longGap, 3000)).toBe(30);
+  });
+
+  it("real annotated data always wins over the hold", () => {
+    /* A genuine 30 zone annotated inside what would be the hold window must
+     * override the held 55 immediately — the hold only spans UNKNOWN coverage. */
+    const realZone: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 55 },
+        { alongMeters: 1000, mph: 0 },
+        { alongMeters: 1100, mph: 30 },
+      ],
+    };
+    expect(postedSpeedMphAt(realZone, 1050)).toBe(55);
+    expect(postedSpeedMphAt(realZone, 1100)).toBe(30);
+  });
+
+  it("never holds backward into leading unknown coverage", () => {
+    const leading: Pick<NavRoute, "postedSpeedSamples"> = {
+      postedSpeedSamples: [
+        { alongMeters: 0, mph: 0 },
+        { alongMeters: 200, mph: 55 },
+      ],
+    };
+    expect(postedSpeedMphAt(leading, 100)).toBeNull();
+  });
+
   it("blanks when the route STARTS in unknown coverage", () => {
     const startsUnknown: Pick<NavRoute, "postedSpeedSamples"> = {
       postedSpeedSamples: [
