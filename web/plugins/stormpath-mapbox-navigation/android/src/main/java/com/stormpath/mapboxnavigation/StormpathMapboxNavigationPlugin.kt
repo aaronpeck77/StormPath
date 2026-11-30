@@ -1,5 +1,8 @@
 package com.stormpath.mapboxnavigation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.getcapacitor.JSArray
@@ -71,6 +74,7 @@ class StormpathMapboxNavigationPlugin : Plugin() {
     private var audioGuidanceNavigation: MapboxNavigation? = null
     private var replayRouteSession: ReplayRouteSession? = null
     private var replayRouteSessionNavigation: MapboxNavigation? = null
+    private var notificationPermissionRequested = false
 
     private var latestEnhancedLocation: com.mapbox.common.location.Location? = null
     private var horizonSnapshot = HorizonSnapshot(null, emptyList())
@@ -391,7 +395,19 @@ class StormpathMapboxNavigationPlugin : Plugin() {
         )
     }
 
+    private fun requestNotificationPermissionOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notificationPermissionRequested) return
+        notificationPermissionRequested = true
+        try {
+            if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7719)
+        } catch (_: Exception) {
+            // Notifications are helpful for returning to guidance, but navigation must not fail if the prompt cannot appear.
+        }
+    }
+
     private fun startGuidance(options: ParsedStartOptions, call: PluginCall) {
+        if (!options.simulate) requestNotificationPermissionOnce()
         val key = routeKey(options)
         sessionPreferBackroads = options.preferBackroads
         sessionLanguage = options.language

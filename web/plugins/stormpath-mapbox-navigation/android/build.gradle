@@ -48,6 +48,7 @@ repositories {
 
 dependencies {
     implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "com.mapbox.navigationcore:navigation-ndk27:3.35.2"
     implementation "com.mapbox.navigationcore:voice-ndk27:3.35.2"
 }
