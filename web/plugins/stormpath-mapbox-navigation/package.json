@@ -9,7 +9,8 @@
   "files": [
     "dist/",
     "ios/Sources",
-    "Package.swift"
+    "Package.swift",
+    "android/"
   ],
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0"
@@ -17,6 +18,9 @@
   "capacitor": {
     "ios": {
       "src": "ios"
+    },
+    "android": {
+      "src": "android"
     }
   }
 }

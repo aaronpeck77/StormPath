@@ -107,7 +107,8 @@ function prepareRouteKey(c: NativeNavSessionCoords, preferBackroads: boolean, la
 }
 
 export function isNativeMapboxNavPlatform(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  const platform = Capacitor.getPlatform();
+  return Capacitor.isNativePlatform() && (platform === "ios" || platform === "android");
 }
 
 /**
@@ -296,10 +297,14 @@ export function useNativeNavSession(opts: {
     liveWindowRef.current = liveWindow;
     windowStartAlongRef.current = liveWindow?.startAlongM ?? 0;
     setCoreWindowIsFinal(liveWindow?.isFinal ?? true);
+    activeNavTargetKeyRef.current = navTargetKeyRef.current;
 
     try {
       const avail = await StormpathMapboxNavigation.isAvailable();
-      if (!avail.available) return false;
+      if (!avail.available) {
+        activeNavTargetKeyRef.current = "";
+        return false;
+      }
 
       await removeListeners();
       nativeAbandonedRef.current = false;
@@ -536,11 +541,11 @@ export function useNativeNavSession(opts: {
         language: guidanceLanguageRef.current,
       });
       if (!result.ok) {
+        activeNavTargetKeyRef.current = "";
         await removeListeners();
         return false;
       }
       recordMapboxUsage("navTrips");
-      activeNavTargetKeyRef.current = navTargetKeyRef.current;
       setNativeNavActive(true);
       noteDriveDiagNativeStart();
       /* Brain P2: kick the corridor pack download at Go so the dead-zone
@@ -555,6 +560,7 @@ export function useNativeNavSession(opts: {
       return true;
     } catch (err) {
       console.warn("[nativeNav] start failed", err);
+      activeNavTargetKeyRef.current = "";
       await removeListeners();
       setNativeNavActive(false);
       return false;

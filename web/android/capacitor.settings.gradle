@@ -19,3 +19,6 @@ project(':capacitor-preferences').projectDir = new File('../node_modules/@capaci
 
 include ':revenuecat-purchases-capacitor'
 project(':revenuecat-purchases-capacitor').projectDir = new File('../node_modules/@revenuecat/purchases-capacitor/android')
+
+include ':stormpath-mapbox-navigation'
+project(':stormpath-mapbox-navigation').projectDir = new File('../plugins/stormpath-mapbox-navigation/android')

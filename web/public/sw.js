@@ -78,10 +78,27 @@ self.addEventListener('fetch', (event) => {
 
   // Static assets - Cache First with network fallback
   if (url.origin === self.location.origin) {
-    event.respondWith(handleStaticAsset(request));
+    event.respondWith(
+      request.mode === 'navigate' ? handleAppHtml(request) : handleStaticAsset(request)
+    );
     return;
   }
 });
+
+async function handleAppHtml(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  try {
+    const networkResponse = await fetch(request);
+    if (networkResponse.ok) {
+      cache.put(request, networkResponse.clone());
+    }
+    return networkResponse;
+  } catch (error) {
+    const cachedResponse = await cache.match(request);
+    if (cachedResponse) return cachedResponse;
+    throw error;
+  }
+}
 
 /**
  * Handle Mapbox tile requests with Network First strategy.
