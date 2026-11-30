@@ -41,10 +41,12 @@ export function SearchBar({
   onDismiss,
 }: Props) {
   const t = value.trim();
+  const hasListRows = suggestions.length > 0 || Boolean(suggestionsLoading && t.length >= 2);
   /** Keep list open for 0–1 chars on phone (recents) so the panel does not flash off between keystrokes. */
   const showList = Boolean(
     enableSuggestions &&
       onPickSuggestion &&
+      hasListRows &&
       (t.length >= 2 || (showSuggestionsWhenEmpty && t.length <= 1))
   );
 

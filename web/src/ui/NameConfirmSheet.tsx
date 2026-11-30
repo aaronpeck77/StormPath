@@ -43,7 +43,10 @@ export function NameConfirmSheet({
               e.preventDefault();
               onConfirm(name.trim() || initialName.trim() || "Saved");
             }
-            if (e.key === "Escape") onCancel();
+            if (e.key === "Escape") {
+              e.preventDefault();
+              onCancel();
+            }
           }}
           aria-label="Name"
         />

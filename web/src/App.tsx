@@ -62,6 +62,7 @@ import type { LngLat } from "./nav/types";
 import { stormyFactsFromImpacts, stormyRoadRefs } from "./stormy/stormySituation";
 import { pickSuggestedActive, scoreTrip } from "./scoring/scoreRoutes";
 import { useAppForeground } from "./hooks/useAppForeground";
+import { useAndroidBackButton } from "./hooks/useAndroidBackButton";
 import { useIdleAppExit } from "./nav/idleAppExit";
 import { useTollAvoidFlow } from "./nav/useTollAvoidFlow";
 import {
@@ -310,6 +311,7 @@ export default function App() {
         ? 200
         : GPS_STATE_THROTTLE_MS_NORMAL;
   const appForeground = useAppForeground();
+  useAndroidBackButton(navActiveForGps);
   useIdleAppExit(navActiveForGps, appForeground);
   const {
     lngLat: userLngLat,

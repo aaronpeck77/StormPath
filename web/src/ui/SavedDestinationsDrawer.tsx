@@ -399,6 +399,7 @@ function SavedPlaceRow({
             onKeyDown={(e) => {
               if (e.key === "Enter") commit();
               if (e.key === "Escape") {
+                e.preventDefault();
                 setDraft(place.name);
                 setEditing(false);
               }
@@ -486,6 +487,7 @@ function SavedRouteRow({
             onKeyDown={(e) => {
               if (e.key === "Enter") commit();
               if (e.key === "Escape") {
+                e.preventDefault();
                 setDraft(route.name);
                 setEditing(false);
               }

@@ -21,7 +21,10 @@ export function TollRouteSheet({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onContinue();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onContinue();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

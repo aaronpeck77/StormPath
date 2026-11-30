@@ -29,6 +29,14 @@ Verified state on 2026-11-30:
 - Emulator plugin smoke: TTS `speak` returned `spoke:true` and uses navigation-guidance audio focus; `stop`/`isSpeaking` work; one-shot speech recognition returned safely with an empty transcript in the emulator; device motion returned `unknown` or `still` depending on emulator sensor state; Play review returned `ok:false`, expected before a real Play listing.
 - The merged manifest contains Mapbox's `NavigationNotificationService` with `foregroundServiceType="location"`, plus `POST_NOTIFICATIONS`, location, activity-recognition, microphone, and AdMob-related permissions. Emulator notification permission is granted.
 
+Android hardening update later on 2026-11-30:
+
+- Hardware/gesture Back is now handled with `@capacitor/app`: open sheets/search close first; at the planning root the app exits; during active navigation it minimizes instead of destroying the WebView session.
+- The invisible empty search-suggestion list was consuming Escape/Back forever at the root. `SearchBar` now only marks the list open when actual rows or a loading row exist, with regression coverage.
+- Emulator audit passed: About sheet closed on Back while staying in-app; root Back reached the launcher; rotation resized the map correctly in landscape and portrait; background/resume preserved the live WebView; active UI navigation continued native progress in the background and resumed the same activity after Back-minimize/relaunch.
+- Full verification after the change: 241/241 test files and 1,574/1,574 tests passed with the same live-NWS exclusion; `npm run build:testflight`, `npx cap sync android` (11 plugins), and `./gradlew assembleDebug` passed.
+- `docs/ANDROID_PLAY_CONSOLE_WORKSHEET.md` now gives Bill a no-account-access setup worksheet for Play, signing custody, AdMob, RevenueCat, store copy, and data-safety answers. `web/public/privacy.html` was made Android-aware and now reflects the current Android non-personalized-ad behavior.
+
 Known gaps, limits, and CI status — do not overclaim:
 
 - Android offline trip packs are not implemented; `startTripPack` rejects. The web offline tile cache still exists, but native offline routing parity with iOS is future work.
