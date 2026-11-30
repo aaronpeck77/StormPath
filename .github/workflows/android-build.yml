@@ -75,6 +75,10 @@ jobs:
         run: npx cap sync android
         working-directory: web
 
+      - name: Sync Android version
+        run: npm run sync:android-version
+        working-directory: web
+
       - name: Install Android SDK components
         run: |
           set -euo pipefail
