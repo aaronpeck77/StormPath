@@ -2,6 +2,53 @@
 
 You are picking up a **brand-new Android port** of StormPath. This document is your complete briefing. Bill Peck is the owner — a non-coder solo founder; communicate in plain language, be honest about tradeoffs, and never push or deploy without his explicit say-so.
 
+## Current status — 2026-11-30: read this before the original plan
+
+**Do not restart at step zero.** The Android shell, native navigation bridge, small native bridges, monetization plumbing, CI debug workflow, and release-signing plumbing are already implemented and emulator-verified on branch `android/scaffold`. The branch is **local only** because Bill has not authorized a push.
+
+Local commits so far, oldest to newest:
+
+- `d785f36` — Capacitor Android shell in `web/android` with permissions, branding, package `com.aaronpeck.stormpath`, and debug-safe sample AdMob id.
+- `78b6bd5` — Ubuntu-only `.github/workflows/android-build.yml` for debug APK validation on `android/**` or manual runs.
+- `ec1ab98` — Kotlin Mapbox Navigation Core bridge (`startActiveGuidance`, route geometry/progress events, reroute, horizon, pose/follow-cam helpers, replay simulation) plus Android engagement in `useNativeNavSession`.
+- `6417856` — CI debug ABI trim.
+- `23130af` — Kotlin speech, device-motion, and Play store-review bridges.
+- `736895c` — platform-aware RevenueCat and AdMob Android key plumbing.
+- `6ab1c28` — notification-permission request for guidance; Mapbox supplies the merged location foreground service.
+- `5e0b034` — Android `versionName`/`versionCode` sync script wired into CI.
+- The commit containing this handoff update — secure release-signing plumbing. It reads either `web/android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; use forward slashes in Windows paths) or the `STORMPATH_UPLOAD_KEYSTORE`, `STORMPATH_UPLOAD_STORE_PASSWORD`, `STORMPATH_UPLOAD_KEY_ALIAS`, and `STORMPATH_UPLOAD_KEY_PASSWORD` environment variables. Real keystores/passwords stay out of git; unsigned release builds still work when no signing config exists.
+
+Verified state on 2026-11-30:
+
+- Web suite: 240/240 files, 1,566/1,566 tests passed with `--testTimeout 60000`; the live-NWS integration test remains intentionally excluded. A 20s run hit the known image-render timeout under load, so use the larger timeout on Forge.
+- `npm run build:testflight` passed.
+- `npx cap sync android` sees all 10 Android plugins, including the four custom StormPath Android bridges.
+- `./gradlew assembleDebug bundleRelease` passed with Java 21.
+- Release-signing plumbing was proven with a throwaway temporary keystore: the test AAB gained the expected `META-INF` signature entries, then the temporary key was deleted. No real upload key exists yet.
+- Emulator direct native-guidance simulation returned `ok:true`, one `routeChanged`, repeated `progress` events, `onRoute:true`, `horizonReady:true`, live speed/heading/position, and clean stop.
+- Emulator plugin smoke: TTS `speak` returned `spoke:true` and uses navigation-guidance audio focus; `stop`/`isSpeaking` work; one-shot speech recognition returned safely with an empty transcript in the emulator; device motion returned `unknown` or `still` depending on emulator sensor state; Play review returned `ok:false`, expected before a real Play listing.
+- The merged manifest contains Mapbox's `NavigationNotificationService` with `foregroundServiceType="location"`, plus `POST_NOTIFICATIONS`, location, activity-recognition, microphone, and AdMob-related permissions. Emulator notification permission is granted.
+
+Known gaps / do not overclaim:
+
+- Android offline trip packs are not implemented; `startTripPack` rejects. The web offline tile cache still exists, but native offline routing parity with iOS is future work.
+- Android Auto / car-session is intentionally out of scope.
+- The CI workflow has never run because the branch is local.
+- Emulator testing cannot prove real GPS, battery, backgrounding, audio ducking in a car, or Play review behavior. Bill eventually needs a real Android phone.
+- Full all-ABI release AAB was about 81 MB locally; Play serves device-specific splits from it. An earlier arm64-only verification build was about 34 MB.
+
+Bill-only gates before Play or public testing:
+
+1. Decide when the `android/scaffold` branch may be pushed and whether/when it should merge toward `master`. Do not decide this for him.
+2. Create/verify a Google Play Console account ($25 one-time) and complete Google's identity requirements.
+3. Create the Android upload signing key, choose custody/password storage, and back it up safely. Play App Signing reduces the catastrophic-loss risk, but the upload key still matters. After it exists, put local credentials in ignored `web/android/keystore.properties` or CI secrets.
+4. Create the Android app in AdMob, then one banner unit; set `ADMOB_APPLICATION_ID_ANDROID` and `VITE_ADMOB_BANNER_UNIT_ID_ANDROID` in local/CI environments.
+5. Configure the Android app in RevenueCat, create/import Play subscription products, attach them to entitlement `plus` and a current offering, then set `VITE_REVENUECAT_API_KEY_ANDROID`.
+6. Complete Play Console policy/data-safety/content forms. The merged permission list includes precise location, foreground location service, notifications, microphone, and activity recognition, so the declarations must be answered honestly.
+7. Provide or borrow a real Android phone for drive testing before any store launch.
+
+The sections below are the original handoff/plan and remain useful background, but the status above supersedes stale setup statements.
+
 ## The mission
 
 Build the Android version of StormPath, **phone-only** (Android Auto is a separate future project, explicitly out of scope). Target: as far as possible within roughly one week of intensive work — ideally a running emulator build with the navigation experience working. Bill has **no Android phone yet**; all testing happens on the Android emulator on his Windows PC ("Forge"). The emulator can replay GPX/KML routes as simulated GPS drives — use that for drive testing.
@@ -68,8 +115,8 @@ The excluded test needs live NWS alerts — report its exclusion, that's expecte
 - Windows PC, bash shell available. Node LTS installed. Dev server: `cd web && npm run dev` → http://localhost:5173
 - GitHub CLI (`gh`) is authenticated. Repo: `aaronpeck77/StormPath`.
 - Apple signing keys live OUTSIDE the repo in `C:\My Apps\` — irrelevant for Android but don't touch.
-- Android Studio is NOT yet installed as of this writing — installing it is step zero.
-- Mapbox account already exists with tokens; the secret downloads token is in GitHub secrets (`MAPBOX_DOWNLOADS_TOKEN`).
+- Android Studio, Java 21, the Android SDK, and the `StormPath_Pixel` x86_64 emulator are installed on Forge. SDK root: `%LOCALAPPDATA%\Android\Sdk`.
+- Mapbox account already exists with tokens; the secret downloads token is in GitHub secrets (`MAPBOX_DOWNLOADS_TOKEN`). The Navigation Core Maven artifacts used by the Android bridge are currently publicly resolvable, but keep the token available in case Mapbox changes that.
 
 ## Working style Bill expects
 

@@ -4,9 +4,34 @@ apply plugin: 'com.android.application'
 // ADMOB_APPLICATION_ID_ANDROID in the build environment after Bill creates the Android app.
 def stormpathAdMobApplicationId = System.getenv('ADMOB_APPLICATION_ID_ANDROID') ?: 'ca-app-pub-3940256099942544~3347511713'
 
+def stormpathKeystoreProperties = new java.util.Properties()
+def stormpathKeystorePropertiesFile = rootProject.file('keystore.properties')
+if (stormpathKeystorePropertiesFile.exists()) {
+    stormpathKeystorePropertiesFile.withInputStream { stormpathKeystoreProperties.load(it) }
+}
+def stormpathUploadStoreFile = System.getenv('STORMPATH_UPLOAD_KEYSTORE') ?: stormpathKeystoreProperties.getProperty('storeFile')
+def stormpathUploadStorePassword = System.getenv('STORMPATH_UPLOAD_STORE_PASSWORD') ?: stormpathKeystoreProperties.getProperty('storePassword')
+def stormpathUploadKeyAlias = System.getenv('STORMPATH_UPLOAD_KEY_ALIAS') ?: stormpathKeystoreProperties.getProperty('keyAlias')
+def stormpathUploadKeyPassword = System.getenv('STORMPATH_UPLOAD_KEY_PASSWORD') ?: stormpathKeystoreProperties.getProperty('keyPassword')
+def stormpathSigningValues = [stormpathUploadStoreFile, stormpathUploadStorePassword, stormpathUploadKeyAlias, stormpathUploadKeyPassword]
+def stormpathHasUploadSigning = stormpathSigningValues.every { it != null && it.toString().trim() }
+if (!stormpathHasUploadSigning && stormpathSigningValues.any { it != null && it.toString().trim() }) {
+    throw new GradleException('Android upload signing is partially configured. Set storeFile/storePassword/keyAlias/keyPassword in web/android/keystore.properties or the STORMPATH_UPLOAD_* environment variables.')
+}
+
 android {
     namespace = "com.aaronpeck.stormpath"
     compileSdk = rootProject.ext.compileSdkVersion
+    signingConfigs {
+        release {
+            if (stormpathHasUploadSigning) {
+                storeFile file(stormpathUploadStoreFile)
+                storePassword stormpathUploadStorePassword
+                keyAlias stormpathUploadKeyAlias
+                keyPassword stormpathUploadKeyPassword
+            }
+        }
+    }
     defaultConfig {
         applicationId "com.aaronpeck.stormpath"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -28,6 +53,9 @@ android {
     }
     buildTypes {
         release {
+            if (stormpathHasUploadSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
