@@ -124,6 +124,7 @@ The excluded test needs live NWS alerts — report its exclusion, that's expecte
 - GitHub CLI (`gh`) is authenticated. Repo: `aaronpeck77/StormPath`.
 - Apple signing keys live OUTSIDE the repo in `C:\My Apps\` — irrelevant for Android but don't touch.
 - Android Studio, Java 21, the Android SDK, and the `StormPath_Pixel` x86_64 emulator are installed on Forge. SDK root: `%LOCALAPPDATA%\Android\Sdk`.
+- Experimental emulator `StormPath_Pixel_LP` also exists: 720x1600 @ 320dpi, 2 GB RAM, hardware GPU (`host`). It is separate so the original `StormPath_Pixel` remains untouched. Shortcut: `web/RUN_ANDROID_EMULATOR_LP.bat`. First smoke test rendered StormPath correctly, but host-GPU emulator sessions can stall briefly during rotation/ADB resets; treat it as experimental until it survives longer use.
 - Mapbox account already exists with tokens; the secret downloads token is in GitHub secrets (`MAPBOX_DOWNLOADS_TOKEN`). The Navigation Core Maven artifacts used by the Android bridge are currently publicly resolvable, but keep the token available in case Mapbox changes that.
 
 ## Working style Bill expects
