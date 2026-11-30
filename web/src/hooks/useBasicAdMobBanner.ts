@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { getWebEnv } from "../config/env";
 import { getPayTier } from "../billing/payFeatures";
 import {
-  ADMOB_TEST_BANNER_UNIT_ID,
   getBasicBannerHeightPx,
   isAdMobSupported,
   recordBasicBannerUiSlot,
@@ -133,7 +132,7 @@ export function useBasicAdMobBanner({
     }
 
     const shouldShow = enabled && isBasicTier && tripBootSettled && !navigationStarted;
-    const adUnitId = env.admobBannerUnitId || ADMOB_TEST_BANNER_UNIT_ID;
+    const adUnitId = env.admobBannerUnitId;
 
     if (!shouldShow) {
       showRef.current = false;

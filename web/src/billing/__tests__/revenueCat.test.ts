@@ -7,6 +7,7 @@ import {
   pickCurrentOrFirstOffering,
   pickDefaultPlusPackage,
   listPlusPackages,
+  revenueCatApiKeyForPlatform,
 } from "../revenueCat";
 
 function stubEntitlements(
@@ -39,6 +40,20 @@ function stubCustomerInfo(partial: Partial<CustomerInfo>): CustomerInfo {
     ...partial,
   } as CustomerInfo;
 }
+
+describe("revenueCatApiKeyForPlatform", () => {
+  const keys = { iosApiKey: " appl_ios ", androidApiKey: " googl_android " };
+
+  it("uses the store-specific public SDK key", () => {
+    expect(revenueCatApiKeyForPlatform("ios", keys)).toBe("appl_ios");
+    expect(revenueCatApiKeyForPlatform("android", keys)).toBe("googl_android");
+    expect(revenueCatApiKeyForPlatform("web", keys)).toBe("");
+  });
+
+  it("returns empty when the current store key is missing", () => {
+    expect(revenueCatApiKeyForPlatform("android", { iosApiKey: "appl_ios" })).toBe("");
+  });
+});
 
 describe("customerHasPlusEntitlement", () => {
   it("returns false for null/empty", () => {

@@ -30,18 +30,18 @@ import { setNativePlusEntitlementActive, readNativePlusEntitlementActive } from 
  *     after a `reprobePayTier()` bump (see `App.tsx`).
  *
  * **What you need outside this file before this code does anything visible:**
- *   1. RevenueCat dashboard → create a project for the iOS bundle id, generate an iOS API key.
- *   2. App Store Connect → create one or more auto-renewable subscription products (e.g.
- *      `stormpath.plus.monthly`, `stormpath.plus.yearly`) and a subscription group.
+ *   1. RevenueCat dashboard → create store apps for the iOS bundle id and Android package id,
+ *      then copy each public SDK key.
+ *   2. App Store Connect / Google Play Console → create one or more auto-renewable
+ *      subscription products (e.g. `stormpath.plus.monthly`, `stormpath.plus.yearly`).
  *   3. RevenueCat dashboard → import those products, attach them to an entitlement named
  *      exactly `"plus"` ({@link STORMPATH_PLUS_ENTITLEMENT_ID}).
  *   4. RevenueCat dashboard → create an offering and add the product packages to it. The
  *      "current" offering is what `getPlusOffering()` returns; non-current offerings are
  *      ignored.
- *   5. Drop the iOS API key into `web/.env.testflight` and `web/.env.production` as
- *      `VITE_REVENUECAT_API_KEY_IOS=appl_...`.
- *   6. (Optional) Sandbox-test on a real iPhone with a Sandbox tester account
- *      (App Store Connect → Users and Access → Sandbox Testers).
+ *   5. Drop the platform keys into the build environment as
+ *      `VITE_REVENUECAT_API_KEY_IOS=appl_...` and `VITE_REVENUECAT_API_KEY_ANDROID=googl_...`.
+ *   6. (Optional) Sandbox-test on real hardware with the store's tester-account flow.
  *
  * Until step 5 lands the wrapper stays in "uninitialized" mode: `isReady()` returns false,
  * the AboutSheet shows the existing URL fallback, and no purchase UI is reachable.
@@ -97,10 +97,22 @@ export type PurchaseOutcome =
   | { status: "error"; message: string; code?: PURCHASES_ERROR_CODE };
 
 export interface InitRevenueCatOptions {
-  /** RevenueCat iOS API key (`appl_...`). Empty string = leave SDK uninitialized. */
-  iosApiKey: string;
+  /** RevenueCat iOS API key (`appl_...`). Empty string = unavailable on iOS. */
+  iosApiKey?: string;
+  /** RevenueCat Android API key (`googl_...`). Empty string = unavailable on Android. */
+  androidApiKey?: string;
   /** Optional stable user id. If omitted, RevenueCat assigns an anonymous id. */
   appUserId?: string | null;
+}
+
+/** Pick the public RevenueCat SDK key for the current store platform. */
+export function revenueCatApiKeyForPlatform(
+  platform: string,
+  keys: { iosApiKey?: string; androidApiKey?: string }
+): string {
+  if (platform === "android") return keys.androidApiKey?.trim() ?? "";
+  if (platform === "ios") return keys.iosApiKey?.trim() ?? "";
+  return "";
 }
 
 /**
@@ -114,17 +126,17 @@ export interface InitRevenueCatOptions {
  */
 export async function initRevenueCat(opts: InitRevenueCatOptions): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
-  if (!opts.iosApiKey) return false;
+  const apiKey = revenueCatApiKeyForPlatform(Capacitor.getPlatform(), opts);
+  if (!apiKey) return false;
   if (configured) return true;
   if (configuringPromise) return configuringPromise;
 
   configuringPromise = (async () => {
     try {
-      /* `Purchases.configure` accepts the same shape on both iOS and Android; the iOS API
-       * key prefix (`appl_`) is what the SDK uses to route. We don't pass an Android key
-       * here because StormPath ships iOS first; when Android lands, branch on platform. */
+      /* `Purchases.configure` accepts the same shape on both stores; the public key prefix
+       * (`appl_` / `googl_`) is what the SDK uses to route to the correct RevenueCat app. */
       await Purchases.configure({
-        apiKey: opts.iosApiKey,
+        apiKey,
         appUserID: opts.appUserId ?? null,
       });
       /* Sets log level to INFO in production / DEBUG in dev — useful when debugging

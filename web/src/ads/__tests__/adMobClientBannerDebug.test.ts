@@ -25,10 +25,18 @@ vi.mock("@capacitor-community/admob", () => ({
 
 import { Capacitor } from "@capacitor/core";
 import {
+  adMobTestBannerUnitIdForPlatform,
   getBasicBannerDebugLine,
   readBannerHeightPx,
   recordBasicBannerUiSlot,
 } from "../adMobClient";
+
+describe("adMobTestBannerUnitIdForPlatform", () => {
+  it("uses Google's platform-specific sample banner ids", () => {
+    expect(adMobTestBannerUnitIdForPlatform("ios")).toBe("ca-app-pub-3940256099942544/2934735716");
+    expect(adMobTestBannerUnitIdForPlatform("android")).toBe("ca-app-pub-3940256099942544/6300978111");
+  });
+});
 
 describe("readBannerHeightPx", () => {
   it("reads the plugin size and treats a hidden banner as zero", () => {

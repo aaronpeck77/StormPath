@@ -46,6 +46,30 @@ function computeNwsApiBase(): string {
   return "https://api.weather.gov";
 }
 
+function computeRevenueCatApiKey(): string {
+  const platform = Capacitor.getPlatform();
+  const iosKey = (import.meta.env.VITE_REVENUECAT_API_KEY_IOS as string | undefined)?.trim() ?? "";
+  const androidKey = (import.meta.env.VITE_REVENUECAT_API_KEY_ANDROID as string | undefined)?.trim() ?? "";
+  if (platform === "android") return androidKey;
+  if (platform === "ios") return iosKey;
+  return "";
+}
+
+function computeAdMobBannerUnitId(): string {
+  if (Capacitor.getPlatform() === "android") {
+    return (import.meta.env.VITE_ADMOB_BANNER_UNIT_ID_ANDROID as string | undefined)?.trim() ?? "";
+  }
+  return (import.meta.env.VITE_ADMOB_BANNER_UNIT_ID as string | undefined)?.trim() ?? "";
+}
+
+function computeManageSubscriptionUrl(): string {
+  const custom = (import.meta.env.VITE_MANAGE_SUBSCRIPTION_URL as string | undefined)?.trim();
+  if (custom) return custom;
+  return Capacitor.getPlatform() === "android"
+    ? "https://play.google.com/store/account/subscriptions"
+    : "https://apps.apple.com/account/subscriptions";
+}
+
 export function getWebEnv() {
   return {
     mapboxToken: (import.meta.env.VITE_MAPBOX_TOKEN as string | undefined)?.trim() ?? "",
@@ -87,9 +111,7 @@ export function getWebEnv() {
     supportEmail:
       (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || "stormpath@yahoo.com",
     upgradeUrl: (import.meta.env.VITE_UPGRADE_URL as string | undefined)?.trim() ?? "",
-    manageSubscriptionUrl:
-      (import.meta.env.VITE_MANAGE_SUBSCRIPTION_URL as string | undefined)?.trim() ||
-      "https://apps.apple.com/account/subscriptions",
+    manageSubscriptionUrl: computeManageSubscriptionUrl(),
     /** Optional sponsored partner slot in the Basic status panel (partner URL). */
     partnerAdUrl: (import.meta.env.VITE_PARTNER_AD_URL as string | undefined)?.trim() ?? "",
     /**
@@ -97,17 +119,20 @@ export function getWebEnv() {
      * Example: `[{"id":"partner-sponsored","text":"…","href":"https://…","sponsored":true}]`
      */
     basicAdsJson: (import.meta.env.VITE_BASIC_ADS_JSON as string | undefined)?.trim() ?? "",
-    /** AdMob banner unit id (iOS/Android). Omit to use Google test ads in native dev builds. */
-    admobBannerUnitId: (import.meta.env.VITE_ADMOB_BANNER_UNIT_ID as string | undefined)?.trim() ?? "",
+    /** AdMob banner unit id for the current platform. Omit to use that platform's Google test ad. */
+    admobBannerUnitId: computeAdMobBannerUnitId(),
     /** When true, AdMob serves test creatives on device (set in `.env.local` for QA). */
     admobTestMode: String(import.meta.env.VITE_ADMOB_TEST_MODE ?? "").toLowerCase() === "true",
     /**
-     * RevenueCat iOS API key (`appl_...`). Empty = the SDK stays uninitialized and the
-     * Subscription panel falls back to the legacy `upgradeUrl` link. See
-     * `src/billing/revenueCat.ts` header for the dashboard + App Store Connect setup steps.
+     * RevenueCat public SDK key for the current store platform (`appl_...` on iOS,
+     * `googl_...` on Android). Empty = the SDK stays uninitialized and the Subscription
+     * panel falls back to the legacy `upgradeUrl` link.
      */
+    revenueCatApiKey: computeRevenueCatApiKey(),
     revenueCatApiKeyIos:
       (import.meta.env.VITE_REVENUECAT_API_KEY_IOS as string | undefined)?.trim() ?? "",
+    revenueCatApiKeyAndroid:
+      (import.meta.env.VITE_REVENUECAT_API_KEY_ANDROID as string | undefined)?.trim() ?? "",
     /** Opt-in Mapbox Map Matching while navigating (`VITE_MAP_MATCHING_ENABLED=true`). */
     mapMatchingEnabled:
       String(import.meta.env.VITE_MAP_MATCHING_ENABLED ?? "").toLowerCase() === "true",

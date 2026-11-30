@@ -181,7 +181,10 @@ hydrateSafeStorage().finally(() => {
    * shows the legacy URL fallback; once configure resolves, the customer-info listener fires
    * and the next AboutSheet open reflects entitlement state correctly. No-op on web /
    * unconfigured (missing API key). */
-  void initRevenueCat({ iosApiKey: getWebEnv().revenueCatApiKeyIos });
+  void initRevenueCat({
+    iosApiKey: getWebEnv().revenueCatApiKeyIos,
+    androidApiKey: getWebEnv().revenueCatApiKeyAndroid,
+  });
   startMapboxUsageMeter();
 
   createRoot(document.getElementById("root")!).render(

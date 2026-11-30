@@ -7,8 +7,13 @@ import {
   BannerAdSize,
 } from "@capacitor-community/admob";
 
-/** Google sample banner — safe for dev until you paste real unit ids from AdMob. */
+/** Google sample banners — safe for dev until you paste real unit ids from AdMob. */
 export const ADMOB_TEST_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/2934735716";
+export const ADMOB_ANDROID_TEST_BANNER_UNIT_ID = "ca-app-pub-3940256099942544/6300978111";
+
+export function adMobTestBannerUnitIdForPlatform(platform: string): string {
+  return platform === "android" ? ADMOB_ANDROID_TEST_BANNER_UNIT_ID : ADMOB_TEST_BANNER_UNIT_ID;
+}
 
 /**
  * App Tracking Transparency (ATT) status as resolved by `ensureTrackingAuthorization()`.
@@ -222,7 +227,7 @@ export async function showBasicBanner(opts: {
   bottomMarginPx: number;
 }): Promise<boolean> {
   if (!isAdMobSupported()) return false;
-  const adId = opts.adUnitId.trim() || ADMOB_TEST_BANNER_UNIT_ID;
+  const adId = opts.adUnitId.trim() || adMobTestBannerUnitIdForPlatform(Capacitor.getPlatform());
   const mySerial = ++bannerOpSerial;
 
   return enqueueBannerOp(async () => {

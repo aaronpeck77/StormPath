@@ -66,6 +66,8 @@ jobs:
           VITE_OPENWEATHER_API_KEY: ${{ secrets.VITE_OPENWEATHER_API_KEY }}
           VITE_WEATHERKIT_ENABLED: ${{ secrets.VITE_WEATHERKIT_ENABLED }}
           VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_REVENUECAT_API_KEY_ANDROID: ${{ secrets.VITE_REVENUECAT_API_KEY_ANDROID }}
+          VITE_ADMOB_BANNER_UNIT_ID_ANDROID: ${{ secrets.VITE_ADMOB_BANNER_UNIT_ID_ANDROID }}
           VITE_OPS_USAGE_INGEST_TOKEN: ${{ secrets.VITE_OPS_USAGE_INGEST_TOKEN }}
           VITE_STORMY_CLIENT_TOKEN: ${{ secrets.VITE_STORMY_CLIENT_TOKEN }}
 
@@ -95,6 +97,8 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug -PstormpathDebugAbi=arm64-v8a --no-daemon --stacktrace
         working-directory: web/android
+        env:
+          ADMOB_APPLICATION_ID_ANDROID: ${{ secrets.ADMOB_APPLICATION_ID_ANDROID }}
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v6

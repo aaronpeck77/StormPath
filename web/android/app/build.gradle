@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// Public sample id keeps debug/emulator builds safe. Play builds should provide
+// ADMOB_APPLICATION_ID_ANDROID in the build environment after Bill creates the Android app.
+def stormpathAdMobApplicationId = System.getenv('ADMOB_APPLICATION_ID_ANDROID') ?: 'ca-app-pub-3940256099942544~3347511713'
+
 android {
     namespace = "com.aaronpeck.stormpath"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,6 +13,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 4022002
         versionName "4.22.2"
+        manifestPlaceholders = [admobApplicationId: stormpathAdMobApplicationId]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         if (project.hasProperty('stormpathDebugAbi')) {
             ndk {

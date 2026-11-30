@@ -34,10 +34,10 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
-        <!-- Google sample AdMob app id for emulator/debug scaffolding. Replace with StormPath's Android AdMob app id before Play. -->
+        <!-- ADMOB_APPLICATION_ID_ANDROID overrides the sample id in release/CI builds. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobApplicationId}" />
     </application>
 
     <!-- Permissions -->

@@ -446,7 +446,7 @@ export function AboutSheet({
                         Loading subscription…
                       </button>
                     )
-                  ) : Capacitor.isNativePlatform() && env.revenueCatApiKeyIos ? (
+                  ) : Capacitor.isNativePlatform() && env.revenueCatApiKey ? (
                     <button type="button" className="about-sheet__upgrade-btn" disabled>
                       Loading subscription…
                     </button>
@@ -462,8 +462,12 @@ export function AboutSheet({
                   ) : Capacitor.isNativePlatform() ? (
                     <span className="about-sheet__upgrade-muted">
                       In-app Subscribe isn&apos;t in this build — add{" "}
-                      <code className="saved-drawer-code">VITE_REVENUECAT_API_KEY_IOS</code> to GitHub
-                      Actions secrets and rebuild the <strong>appstore</strong> track.
+                      <code className="saved-drawer-code">
+                        {Capacitor.getPlatform() === "android"
+                          ? "VITE_REVENUECAT_API_KEY_ANDROID"
+                          : "VITE_REVENUECAT_API_KEY_IOS"}
+                      </code>{" "}
+                      to GitHub Actions secrets and rebuild the store track.
                     </span>
                   ) : (
                     <span className="about-sheet__upgrade-muted">Upgrade link not set.</span>
