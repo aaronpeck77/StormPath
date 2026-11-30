@@ -415,17 +415,6 @@ export function AboutSheet({
               </div>
             </button>
           ) : null}
-          {onOpenTools ? (
-            <button type="button" className="about-sheet__panel tools-entry" onClick={onOpenTools}>
-              <div className="tools-entry__body">
-                <div className="tools-entry__title">StormPath Tools</div>
-                <div className="tools-entry__sub">Share ETA, trip utilities, and extras.</div>
-              </div>
-              <div className="tools-entry__chev" aria-hidden>
-                ›
-              </div>
-            </button>
-          ) : null}
           <details className="about-sheet__panel about-sheet__panel--subscription about-sheet__details">
             <summary>Subscription</summary>
             <p className="about-sheet__p">
@@ -1313,6 +1302,17 @@ export function AboutSheet({
             </p>
           </details>
 
+          {onOpenTools ? (
+            <button type="button" className="about-sheet__panel tools-entry" onClick={onOpenTools}>
+              <div className="tools-entry__body">
+                <div className="tools-entry__title">StormPath Tools</div>
+                <div className="tools-entry__sub">Share ETA, trip utilities, and extras.</div>
+              </div>
+              <div className="tools-entry__chev" aria-hidden>
+                ›
+              </div>
+            </button>
+          ) : null}
           <details className="about-sheet__panel about-sheet__panel--support about-sheet__details">
             <summary>Support diagnostics</summary>
             <p className="about-sheet__p">
@@ -1379,11 +1379,9 @@ export function AboutSheet({
                 <>Support email not configured for this build.</>
               )}
             </p>
-          </details>
-
-          <details className="about-sheet__panel about-sheet__details">
-            <summary>Saved drive dumps{driveDumps.length ? ` (${driveDumps.length})` : ""}</summary>
-            <p className="about-sheet__p">
+            <p className="about-sheet__p" style={{ marginTop: 12 }}>
+              <strong>Saved drive dumps{driveDumps.length ? ` (${driveDumps.length})` : ""}</strong>
+            </p>            <p className="about-sheet__p">
               Each drive's diagnostics save automatically and survive app restarts — kept for about 48
               hours. Copy a dump and paste it to support when something feels off on the road.
             </p>
@@ -1448,7 +1446,9 @@ export function AboutSheet({
                 </button>
               </div>
             ) : null}
+
           </details>
+
         </div>
 
         <div className="about-sheet__actions">
