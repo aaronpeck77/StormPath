@@ -11,6 +11,11 @@ import type { NavRoute, PostedSpeedSample } from "./types";
  */
 export const SPEED_LIMIT_DISPLAY_ENABLED = true;
 
+/** How far past the end of a known zone the sign may hold its value across unknown-coverage
+ * gaps before blanking. ~quarter mile: long enough to bridge fragmentary annotation gaps,
+ * far too short to carry a stale limit into a real zone change (which is annotated and wins anyway). */
+export const POSTED_SPEED_UNKNOWN_HOLD_M = 400;
+
 /** Mapbox Directions `maxspeed` annotation entry → mph, or null when unknown / unlimited. */
 export function mapboxMaxSpeedToMph(entry: unknown): number | null {
   if (entry == null) return null;
@@ -52,7 +57,19 @@ export function postedSpeedMphAt(
    * annotation but Mapbox has no limit for it. Returning the previous zone's
    * value here is what made build 564 lie through whole neighborhoods. */
   const mph = samples[lo]!.mph;
-  return mph > 0 ? mph : null;
+  if (mph > 0) return mph;
+  /* Drive-test Nov 30 2026: coverage is fragmentary in towns and parts of the
+   * interstate — small unknown gaps flickered the sign off for seconds at a time
+   * (minute-resolution Lim trail showed value/?/value oscillation inside single
+   * minutes). Hold the last known limit across SHORT unknown gaps only. The hold
+   * is distance-bounded so it can never lie the way 564 did, and it never
+   * overrides real data: a freshly annotated zone always wins. */
+  let j = lo - 1;
+  while (j >= 0 && samples[j]!.mph <= 0) j -= 1;
+  if (j < 0) return null;
+  const gapStartM = samples[j + 1]!.alongMeters;
+  if (alongMeters - gapStartM <= POSTED_SPEED_UNKNOWN_HOLD_M) return samples[j]!.mph;
+  return null;
 }
 
 /** Collapse consecutive identical limits (keeps first alongM per run). */
