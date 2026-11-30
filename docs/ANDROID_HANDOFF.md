@@ -39,7 +39,7 @@ Android hardening update later on 2026-11-30:
 
 Known gaps, limits, and CI status — do not overclaim:
 
-- Android offline trip packs are not implemented; `startTripPack` rejects. The web offline tile cache still exists, but native offline routing parity with iOS is future work.
+- Android offline trip packs are not implemented; `startTripPack` rejects. Assessment on 2026-11-30: this is not a small Kotlin copy. Android needs (1) a Maps SDK tileset descriptor or another supported source for TileStore descriptors, (2) TileStore trip/home region load-estimate-cancel-remove-status methods, (3) Navigation predictive-cache/offline-routing configuration, and (4) a clear separation from the WebView map tile cache because native TileStore tiles do not automatically feed Mapbox GL JS. Do not rush this into the first internal build without a real-device offline test plan.
 - Android Auto / car-session is intentionally out of scope.
 - The first Android CI run passed on GitHub in 3m55s after the branch push (`Android Build` run `46493423819`) and uploaded the debug APK artifact.
 - Emulator testing cannot prove real GPS, battery, backgrounding, audio ducking in a car, or Play review behavior. Bill eventually needs a real Android phone.
