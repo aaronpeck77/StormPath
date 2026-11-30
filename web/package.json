@@ -25,11 +25,13 @@
     "render:app-icon:rainbow": "node scripts/render-app-icon.mjs rainbow",
     "render:iap-promo": "node scripts/render-iap-promo.mjs",
     "validate:app-icon": "node scripts/validate-app-icon.mjs",
-    "assert:ios-flavor": "node scripts/assert-ios-build-flavor.mjs"
+    "assert:ios-flavor": "node scripts/assert-ios-build-flavor.mjs",
+    "render:android-assets": "node scripts/render-android-assets.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.0.0",
     "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.2",
     "@capacitor/cli": "^8.3.4",
     "@capacitor/core": "^8.3.4",
     "@capacitor/geolocation": "^8.2.0",
