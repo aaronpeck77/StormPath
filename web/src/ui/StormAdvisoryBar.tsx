@@ -650,6 +650,17 @@ export function StormAdvisoryBar(props: StormAdvisoryBarProps) {
   const activePreview = previewItems[previewIdx % previewItems.length]!;
   const previewTone: AdvisoryPreviewTone = barExpanded ? "info" : activePreview.tone;
 
+  useEffect(() => {
+    if (!barExpanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onBarExpandedChange(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [barExpanded, onBarExpandedChange]);
+
   /* Measure the preview button's bounding rect → CSS vars on documentElement. The expanded panel
    * is `position: fixed` and uses these vars for its top / left / right so the three edges align
    * perfectly with the collapsed preview behind it, regardless of the cluster's actual height.

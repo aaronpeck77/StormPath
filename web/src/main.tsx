@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
@@ -11,6 +12,10 @@ import { startMapboxUsageMeter } from "./monitoring/mapboxUsageMeter";
 import { reloadPersistedSettings } from "./state/settingsStore";
 import { hydrateSafeStorage } from "./storage/safeStorage";
 import { clearActiveTripCache } from "./tripCache";
+
+if (Capacitor.isNativePlatform()) {
+  document.documentElement.classList.add(`sp-platform-${Capacitor.getPlatform()}`);
+}
 
 initCrashReporting();
 installGlobalErrorHandlers();

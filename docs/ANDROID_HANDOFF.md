@@ -37,6 +37,14 @@ Android hardening update later on 2026-11-30:
 - Full verification after the change: 241/241 test files and 1,574/1,574 tests passed with the same live-NWS exclusion; `npm run build:testflight`, `npx cap sync android` (11 plugins), and `./gradlew assembleDebug` passed.
 - `docs/ANDROID_PLAY_CONSOLE_WORKSHEET.md` now gives Bill a no-account-access setup worksheet for Play, signing custody, AdMob, RevenueCat, store copy, and data-safety answers. `web/public/privacy.html` was made Android-aware and now reflects the current Android non-personalized-ad behavior.
 
+Small-phone Android UI pass later on 2026-11-30:
+
+- The host-GPU low-resolution emulator (`StormPath_Pixel_LP`) rendered the first home screen but then produced white frames and ADB/CDP stalls after sheet interactions. Treat it as experimental only. A more stable low-resolution software-rendered emulator named `StormPath_Pixel_SW` was created instead; use `web/RUN_ANDROID_EMULATOR_SW.bat`. It is slow to cold-boot (around 100 seconds on Forge) but remained usable for screenshots and CDP audit at 360x708 CSS px.
+- First-run safety notice was badly compressed on a narrow phone: text wrapped into a tall sliver and the OK button was clipped. The banner now uses the available width and wraps actions cleanly.
+- Android WebView reported no bottom safe-area inset, so the Mapbox logo/attribution strip printed through the bottom toolbar and collided with the Drive speed readout. Android native builds now restore the small attribution strip on narrow screens; emulator screenshots show the logo below the toolbar and Drive speed readable.
+- Expanded Advisory did not consume Escape, so Android Back minimized the whole app instead of closing the panel. Advisory now closes on Escape; verified on emulator that Back closes the expanded advisory, keeps StormPath foregrounded, and leaves the active drive running.
+- `docs/ANDROID_SIDELOAD.md` plus `web/PREPARE_ANDROID_PHONE_APK.bat` prepare Bill's simple USB-file-transfer install path for a Wi-Fi-only Android phone. An arm64 debug APK was copied to `C:\Users\ACCESS\Downloads\StormPath-android-debug.apk` and verified to contain only `arm64-v8a` native libraries.
+
 Known gaps, limits, and CI status — do not overclaim:
 
 - Android offline trip packs are not implemented; `startTripPack` rejects. Assessment on 2026-11-30: this is not a small Kotlin copy. Android needs (1) a Maps SDK tileset descriptor or another supported source for TileStore descriptors, (2) TileStore trip/home region load-estimate-cancel-remove-status methods, (3) Navigation predictive-cache/offline-routing configuration, and (4) a clear separation from the WebView map tile cache because native TileStore tiles do not automatically feed Mapbox GL JS. Do not rush this into the first internal build without a real-device offline test plan.

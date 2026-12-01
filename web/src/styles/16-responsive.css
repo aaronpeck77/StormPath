@@ -8,6 +8,10 @@
     --nav-bottom-reserved: env(safe-area-inset-bottom, 0px);
   }
 
+  html.sp-platform-android .app-shell.nav-fullmap {
+    --nav-bottom-reserved: calc(var(--attribution-strip-h, 18px) + env(safe-area-inset-bottom, 0px));
+  }
+
   .app-shell.nav-fullmap.nav-drive-ui,
   .app-shell.nav-fullmap.nav-mapnav-ui {
     --nav-dock-above-safe-current: 112px;
