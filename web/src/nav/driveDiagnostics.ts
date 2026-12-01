@@ -699,11 +699,22 @@ export function setDriveDiagMkDiag(line: string): void {
  * `0:?·1:45·6:55` = no data at start, 45 sign appeared at minute 1, 55 at 6.
  * Deliberately no coordinates — Bill maps minutes to his own drive memory.
  */
-export function noteSpeedLimitForDiag(mph: number | null): void {
+export function noteSpeedLimitForDiag(mph: number | null, blankReason?: "n" | "g" | null): void {
   touchTripClock();
   if (state.startedAtMs == null) return;
   const min = Math.max(0, Math.floor((Date.now() - state.startedAtMs) / 60_000));
-  const val = mph != null && Number.isFinite(mph) ? String(Math.round(mph)) : "?";
+  /* Blanks carry a reason letter since build 657's trails couldn't discriminate:
+   * ?n = the active route object had NO samples at all (machinery — a route
+   * swap/rejoin/restart dropped them), ?g = samples exist but position sits in
+   * unknown coverage beyond the short-gap hold (genuine Mapbox data hole). */
+  const val =
+    mph != null && Number.isFinite(mph)
+      ? String(Math.round(mph))
+      : blankReason === "n"
+        ? "?n"
+        : blankReason === "g"
+          ? "?g"
+          : "?";
   const parts = state.limTrail ? state.limTrail.split("·") : [];
   const last = parts.length ? parts[parts.length - 1]!.split(":")[1] : null;
   if (last === val) return;

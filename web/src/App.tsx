@@ -2561,8 +2561,17 @@ export default function App() {
    * only, minute-anchored — the drive-dump trail that answers data-vs-plumbing. */
   useEffect(() => {
     if (!SPEED_LIMIT_DISPLAY_ENABLED || !navigationStarted) return;
-    noteSpeedLimitForDiag(speedLimitDisplayMph);
-  }, [speedLimitDisplayMph, navigationStarted]);
+    /* Blank-reason tagging: 657's trails flickered despite the short-gap hold,
+     * and the trail couldn't say whether blanks were Mapbox coverage holes (?g)
+     * or the guidance route object losing its samples entirely during nav
+     * restarts / rejoin legs (?n) — the next drive discriminates. */
+    let reason: "n" | "g" | null = null;
+    if (speedLimitDisplayMph == null) {
+      const samples = offRouteGuidanceRoute?.postedSpeedSamples;
+      reason = !samples || samples.length === 0 ? "n" : "g";
+    }
+    noteSpeedLimitForDiag(speedLimitDisplayMph, reason);
+  }, [speedLimitDisplayMph, navigationStarted, offRouteGuidanceRoute]);
 
   useCarSessionPublish({
     navigationStarted,
