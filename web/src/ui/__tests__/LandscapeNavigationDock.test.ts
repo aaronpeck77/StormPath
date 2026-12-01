@@ -81,4 +81,16 @@ describe("landscape navigation dock", () => {
     expect(dock).not.toContain("top-guidance");
     expect(dock).not.toContain("border-left");
   });
+
+  it("keeps very short Android landscape drive chrome inside the viewport", async () => {
+    const css = await readAppCss();
+    const start = css.indexOf("@media (orientation: landscape) and (max-height: 330px)");
+    const compact = css.slice(start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(compact).toContain("html.sp-platform-android .app-shell.nav-fullmap");
+    expect(compact).toContain("--nav-chrome-control: 40px");
+    expect(compact).toContain("--nav-chrome-about: 34px");
+    expect(compact).toContain("max-height: 56vh");
+    expect(compact).toContain("--turn-drive-street: 0.92rem");
+  });
 });

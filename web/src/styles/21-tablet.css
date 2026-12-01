@@ -1100,3 +1100,44 @@
     justify-content: flex-start;
   }
 }
+
+@media (orientation: landscape) and (max-height: 330px) {
+  html.sp-platform-android .app-shell.nav-fullmap {
+    --nav-chrome-control: 40px;
+    --nav-chrome-about: 34px;
+  }
+
+  html.sp-platform-android .ipad-panel-tbt-slot:not(:empty) {
+    max-height: 56vh;
+    padding: 4px 8px;
+  }
+
+  html.sp-platform-android .ipad-panel-tbt-slot .top-guidance-bar--glanceable {
+    --turn-drive-pad-y: 4px;
+    --turn-drive-pad-x: 8px;
+    --turn-drive-street: 0.92rem;
+    --turn-drive-meta: 0.7rem;
+    --turn-drive-icon: 1.35rem;
+    --turn-drive-icon-next: 1.16rem;
+    --turn-drive-then: 0.56rem;
+    --turn-drive-next-meta: 0.62rem;
+    --turn-drive-gap-col: 2px;
+    --turn-drive-gap-grid: 2px;
+  }
+
+  html.sp-platform-android .app-shell.nav-fullmap .landscape-navigation-dock {
+    row-gap: 4px;
+  }
+
+  html.sp-platform-android .app-shell.nav-fullmap .landscape-navigation-dock__controls {
+    gap: 8px;
+  }
+
+  html.sp-platform-android .app-shell.nav-fullmap .nav-bottom-stack {
+    gap: 2px;
+  }
+
+  html.sp-platform-android .app-shell.nav-fullmap .nav-bottom-toolbar {
+    padding: 4px 5px;
+  }
+}
