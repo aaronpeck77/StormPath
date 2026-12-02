@@ -58,10 +58,51 @@ function preDismissCoachmarks(): void {
   }
 }
 
+/* Same-origin frame → the studio can inspect the app's DOM directly. The
+ * probe answers the only question that matters for overflow bugs: the shell
+ * is N pixels too big, and THESE are the elements sticking out. */
+function probeOverflow(frameEl: HTMLIFrameElement | null): string {
+  const doc = frameEl?.contentDocument;
+  if (!doc) return "frame not ready";
+  const vw = frameEl!.clientWidth;
+  const vh = frameEl!.clientHeight;
+  const root = doc.documentElement;
+  const lines: string[] = [
+    `viewport ${vw}×${vh} — document scrolls to ${root.scrollWidth}×${root.scrollHeight}` +
+      ` (overflow x${Math.max(0, root.scrollWidth - vw)} y${Math.max(0, root.scrollHeight - vh)})`,
+  ];
+  const offenders: { cls: string; over: number; rect: string }[] = [];
+  doc.querySelectorAll("body *").forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
+    const overRight = r.right - vw;
+    const overBottom = r.bottom - vh;
+    if (overRight > 1 || overBottom > 1) {
+      const cls = (el.className?.toString() ?? el.tagName).split(" ").slice(0, 2).join(".");
+      offenders.push({
+        cls,
+        over: Math.max(overRight, overBottom),
+        rect: `${Math.round(r.width)}×${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}` +
+          ` right+${Math.round(overRight)} bottom+${Math.round(overBottom)}`,
+      });
+    }
+  });
+  offenders.sort((a, b) => b.over - a.over);
+  const seen = new Set<string>();
+  for (const o of offenders.slice(0, 12)) {
+    if (seen.has(o.cls)) continue;
+    seen.add(o.cls);
+    lines.push(`${o.cls}: ${o.rect}`);
+  }
+  return lines.join("\n");
+}
+
 export function LandscapeStudio() {
   const [deviceId, setDeviceId] = useState("iphone-std");
   const [portrait, setPortrait] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
+  const [probe, setProbe] = useState("");
+  const frameRef = useMemo(() => ({ current: null as HTMLIFrameElement | null }), []);
 
   /* Runs once before the first frame mount and again on every manual reload. */
   useMemo(preDismissCoachmarks, [frameKey]);
@@ -97,6 +138,19 @@ export function LandscapeStudio() {
         <button type="button" onClick={() => setFrameKey((k) => k + 1)}>
           Reload frame
         </button>
+        <button type="button" onClick={() => setProbe(probeOverflow(frameRef.current))}>
+          Measure overflow
+        </button>
+        {probe && (
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(probe);
+            }}
+          >
+            Copy report
+          </button>
+        )}
         <span className="landscape-studio__dims">
           {width}×{height} css px — click inside and use it like the phone: search, plan, Go, flip views
         </span>
@@ -108,12 +162,18 @@ export function LandscapeStudio() {
         >
           <iframe
             key={frameKey}
+            ref={(el) => {
+              frameRef.current = el;
+            }}
             title="StormPath device frame"
             src={frameSrc}
             allow="geolocation"
             style={{ width, height, border: 0 }}
           />
         </div>
+        {probe && (
+          <pre className="landscape-studio__probe">{probe}</pre>
+        )}
       </div>
     </div>
   );

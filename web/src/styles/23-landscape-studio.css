@@ -59,3 +59,18 @@
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
   flex: none;
 }
+
+.landscape-studio__probe {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  max-width: 900px;
+  max-height: 220px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  border-radius: 8px;
+  color: #bfdbfe;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
