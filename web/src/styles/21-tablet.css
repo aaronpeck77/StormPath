@@ -1099,4 +1099,38 @@
   .app-shell.nav-fullmap.app-shell--landscape-hand-left .landscape-navigation-dock__controls {
     justify-content: flex-start;
   }
+
+  /* Phone panel buttons: unstack. The base landscape rule (06) arranges the
+   * dock controls as a vertical column — a layout from before phones joined
+   * the side panel — so miles/+Stop/Change burned three rows of a ~390px
+   * screen and pushed the bottom toolbar off (Bill, Dec 1 studio probe:
+   * chrome-wrap bottom+112). Borrow the iPad panel arrangement instead: one
+   * horizontal row packed left, wrapping to two compact rows only when the
+   * narrower phone panel truly can't fit the set. Smaller buttons buy back
+   * the height the vertical stack was wasting. */
+  .app-shell.nav-fullmap .landscape-navigation-dock__controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .app-shell.nav-fullmap .landscape-navigation-dock__panel-extras {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .app-shell.nav-fullmap .landscape-navigation-dock__panel-extras .nav-dock-above-info-btn {
+    height: 38px;
+    padding: 0 8px;
+    font-size: 0.66rem;
+  }
+
+  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .map-about-btn,
+  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .nav-tools-btn,
+  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .trip-refresh-btn {
+    height: 38px;
+    width: 38px;
+    min-width: 38px;
+  }
 }

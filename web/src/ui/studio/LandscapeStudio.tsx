@@ -94,6 +94,24 @@ function probeOverflow(frameEl: HTMLIFrameElement | null): string {
     seen.add(o.cls);
     lines.push(`${o.cls}: ${o.rect}`);
   }
+  /* Space budget: every vertical piece of the right-side panel column, in
+   * order — the overflow verdict needs the full expense report, not just the
+   * elements sticking out. */
+  const stack = doc.querySelector(".map-stage.map-bleed > .nav-bottom-stack")
+    ?? doc.querySelector(".nav-bottom-stack");
+  if (stack) {
+    lines.push("— panel column budget (top→bottom) —");
+    const walk = (el: Element, depth: number) => {
+      const r = el.getBoundingClientRect();
+      if (r.height < 2) return;
+      const cls = (el.className?.toString() ?? el.tagName).split(" ")[0];
+      lines.push(
+        `${"  ".repeat(depth)}${cls}: h${Math.round(r.height)} top${Math.round(r.top)} bottom${Math.round(r.bottom)}`
+      );
+      if (depth < 2) Array.from(el.children).forEach((c) => walk(c, depth + 1));
+    };
+    Array.from(stack.children).forEach((c) => walk(c, 0));
+  }
   return lines.join("\n");
 }
 

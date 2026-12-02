@@ -294,3 +294,18 @@ Build 520 includes, on top of 519: user-selected downloaded voice, Horizon km/h-
 - Print secrets. Do not ask him to paste the EIN, D-U-N-S, or SSN.
 - Enable enhanced ADAS. Invent an incidents graph id. Turn on `TRAFFIC_BYPASS_ENABLED`. Restore the old surgical jam hop. Re-enable the Grok dock.
 - Start a Cursor Automation or `/loop` to “keep thinking.” That burns credits. Only if he asks.
+
+## Landscape studio + controls bug — session state (Dec 1 late)
+
+**Studio exists**: `?studio=landscape` — device-frame harness, probe ("Measure overflow") reports overflow offenders + panel column budget. Coachmarks pre-dismissed, geolocation allowed. Scroll-wheel zoom in frame is jumpy — desktop artifact, not a bug.
+
+**The bug**: phone landscape Mp/Rt after Go — right panel vertical button stack (miles/+Stop/Change) eats 3 rows; bottom toolbar pushed bottom+112 off screen (probe-verified). Dr fine.
+
+**Key facts for next session**:
+- Probe output from Bill's repro: `nav-bottom-chrome-wrap: 300×226 @518,275 bottom+112` — chrome needs 226px, has 115.
+- 06-map-markers-hud.css base rule: `.landscape-navigation-dock__controls` = flex-direction COLUMN (pre-panel era). iPad section in 21-tablet.css overrides to row.
+- UNVERIFIED patch in working tree (uncommitted as of note): phone-landscape end-section of 21-tablet.css adds row+wrap+38px buttons. **Bill reported buttons unchanged after HMR** — either wrong container or frame needed reload. Do NOT assume it's right; measure first.
+- The vertical trio may NOT live in `.landscape-navigation-dock__controls` — candidates: `nav-bottom-dock__about-row`, `panel-extras` in different slot, or MP/RT-specific rows. Next step: use the probe's "panel column budget" section (added this session, untested) to get exact heights+class names of every piece in the broken state, THEN strike.
+- Bill's UX ask stands: he wants to direct rearrangement himself ("let me move them around"). The live-CSS-edit loop in the studio is the answer — he describes, agent edits, frame hot-reloads.
+
+**Pushed this session**: CarPlay ghost-companion fix (3727097), phantom-arrival fix + reason tags + studio harness. Build cooking carries first real drive-test of phantom fix.
