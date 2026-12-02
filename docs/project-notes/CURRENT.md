@@ -1,5 +1,9 @@
 # StormPath — current handoff
 
+## Latest — 2026-12-01: repository separation
+
+Use `C:\Users\ACCESS\Documents\TestDrive\StormPath-iOS` for iOS/master work. Android moved to `C:\Users\ACCESS\Documents\TestDrive\StormPath-Android` and GitHub `aaronpeck77/StormPath-Android`; the Android branch was removed from the iOS GitHub repo after verification. Do not chase Android commits from this iOS workspace.
+
 Updated: 2026-11-23, evening, Forge. On `015ec17` + local CarPlay crash harden (not committed). Bill TF **639** + iPad dump 637. Latest section first.
 
 ## Latest — 2026-11-23: iPhone CarPlay GO → "Something went wrong" → home (local harden)
