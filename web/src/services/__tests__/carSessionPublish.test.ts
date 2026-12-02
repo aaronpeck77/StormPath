@@ -1,8 +1,20 @@
+import carSessionSwift from "../../../plugins/stormpath-car-session/ios/Sources/StormpathCarSessionPlugin/StormpathCarSessionPlugin.swift?raw";
+import carPlaySwift from "../../../plugins/stormpath-mapbox-navigation/ios/Sources/StormpathMapboxNavigationPlugin/StormPathCarPlay.swift?raw";
+import navPluginSwift from "../../../plugins/stormpath-mapbox-navigation/ios/Sources/StormpathMapboxNavigationPlugin/StormpathMapboxNavigationPlugin.swift?raw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const bridge = vi.hoisted(() => ({ native: false, publish: vi.fn().mockResolvedValue({ ok: true }), clear: vi.fn() }));
+const bridge = vi.hoisted(() => ({
+  native: false,
+  publish: vi.fn().mockResolvedValue({ ok: true }),
+  clear: vi.fn(),
+  carPlayConnected: vi.fn(),
+}));
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => bridge.native } }));
-vi.mock("@stormpath/car-session", () => ({ StormpathCarSession: { publish: bridge.publish, clear: bridge.clear } }));
+vi.mock("@stormpath/car-session", () => ({ StormpathCarSession: {
+  publish: bridge.publish,
+  clear: bridge.clear,
+  carPlayConnected: bridge.carPlayConnected,
+} }));
 vi.mock("@stormpath/mapbox-navigation", () => ({
   StormpathMapboxNavigation: {
     detachCarPlayGuidance: vi.fn().mockResolvedValue({ detached: false }),
@@ -10,7 +22,7 @@ vi.mock("@stormpath/mapbox-navigation", () => ({
   },
 }));
 
-import { buildCarConditions, publishCarSession } from "../carSessionPublish";
+import { buildCarConditions, carPlayConnected, publishCarSession } from "../carSessionPublish";
 import type { TimelineItem } from "../../nav/routeAheadSync";
 
 const hazard: TimelineItem = {
@@ -127,5 +139,37 @@ describe("CarPlay native bridge", () => {
     bridge.native = true;
     bridge.publish.mockRejectedValueOnce(new Error("Unavailable"));
     await expect(publishCarSession({ navigating: true })).resolves.toBeUndefined();
+  });
+
+  it("preserves native CarPlay presence diagnostics for support copies", async () => {
+    bridge.native = true;
+    bridge.carPlayConnected.mockResolvedValueOnce({
+      connected: true,
+      detached: false,
+      flagged: true,
+      sceneStates: "CPTemplateApplicationSceneSessionRoleApplication:ForegroundActive",
+    });
+    await expect(carPlayConnected()).resolves.toEqual({
+      connected: true,
+      detached: false,
+      flagged: true,
+      sceneStates: "CPTemplateApplicationSceneSessionRoleApplication:ForegroundActive",
+    });
+  });
+
+  it("uses the delegate-written CarPlay flag without resurrecting stale scene objects", () => {
+    expect(carSessionSwift).toContain('"connected": flagged');
+    expect(carSessionSwift).not.toContain("flagged || sceneAlive");
+    expect(carSessionSwift).not.toContain("CPTemplateApplicationScene");
+  });
+
+  it("clears the native CarPlay flag from the universal scene-disconnect callback too", () => {
+    expect(carPlaySwift).toContain("public func sceneDidDisconnect(_ scene: UIScene)");
+    expect(carPlaySwift).toContain('UserDefaults.standard.set(false, forKey: "stormpath.car.sceneConnected")');
+  });
+
+  it("keeps Unplug usable as an escape hatch when ghost presence has no live native session", () => {
+    expect(navPluginSwift).toContain('UserDefaults.standard.set(true, forKey: "stormpath.car.navDetached")');
+    expect(navPluginSwift).toContain('"forced": true');
   });
 });

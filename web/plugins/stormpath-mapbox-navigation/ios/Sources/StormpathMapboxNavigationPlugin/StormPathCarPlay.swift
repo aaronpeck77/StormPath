@@ -1063,6 +1063,18 @@ public final class StormPathCarPlaySceneDelegate: UIResponder, CPTemplateApplica
             StormPathCarPlay.shared.disconnect()
         }
     }
+
+    /* Belt-and-suspenders: the CarPlay-specific disconnect above is the documented
+     * navigation-app callback, but a missed callback leaves sceneConnected true
+     * for the rest of a live process and the phone raises a ghost companion.
+     * UISceneDelegate's universal disconnect fires when the scene session itself
+     * is torn down; disconnect() is idempotent if the specific callback ran first. */
+    public func sceneDidDisconnect(_ scene: UIScene) {
+        guard scene is CPTemplateApplicationScene else { return }
+        MainActor.assumeIsolated {
+            StormPathCarPlay.shared.disconnect()
+        }
+    }
 }
 
 /// US-style speed limit placard. Hidden until the phone publishes a sourced

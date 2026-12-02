@@ -75,17 +75,28 @@ export function buildCarConditions(p: CarConditionsInput): CarConditionSection[]
   ];
 }
 
+export type CarPlayConnectionState = {
+  connected: boolean;
+  detached: boolean;
+  /** Native diagnostics: persisted delegate flag, when the iOS plugin provides it. */
+  flagged?: boolean;
+  /** Native diagnostics: UIKit scene roles/states, when the iOS plugin provides them. */
+  sceneStates?: string;
+};
+
 /** Car screen state: `connected` = CarPlay scene alive; `detached` = scene
  * alive but the car display was "unplugged" from the live trip (phone keeps
  * navigating — the companion should hide even though the scene is up).
  * Web/disconnected on failure. */
-export async function carPlayConnected(): Promise<{ connected: boolean; detached: boolean }> {
+export async function carPlayConnected(): Promise<CarPlayConnectionState> {
   if (!Capacitor.isNativePlatform()) return { connected: false, detached: false };
   try {
     const result = await StormpathCarSession.carPlayConnected();
     return {
       connected: result.connected === true,
       detached: result.detached === true,
+      flagged: result.flagged,
+      sceneStates: result.sceneStates,
     };
   } catch {
     return { connected: false, detached: false };

@@ -39,6 +39,7 @@ import type { VoiceLevel } from "../voice/voiceLevel";
 import type { GuidanceLanguagePref } from "../utils/guidanceLanguage";
 import type { HomePuckFollowMode } from "../map/homePuckFollow";
 import { RV_VEHICLE_DIMS, TRUCK_VEHICLE_DIMS, type VehicleMode } from "../nav/vehicleProfile";
+import { carPlayConnected } from "../services/carSessionPublish";
 
 type ActivityTrailPanel = {
   count: number;
@@ -167,6 +168,7 @@ export function AboutSheet({
   const [supportNote, setSupportNote] = useState("");
   const [iapDebugLine, setIapDebugLine] = useState("");
   const [offlineTileLine, setOfflineTileLine] = useState("Offline tiles: …");
+  const [carPlayDiagLine, setCarPlayDiagLine] = useState("CarPlay: …");
   /* Phase 7 — native IAP through RevenueCat. `iap.ready` is true only when configure
    * resolved successfully (native + non-empty `VITE_REVENUECAT_API_KEY_IOS`); when false,
    * the panel below falls back to the existing `env.upgradeUrl` link. */
@@ -218,6 +220,15 @@ export function AboutSheet({
         `Offline map: home ${b.home}/300 · route ${b.corridor}/160 · ${getOfflineTileStats().servedOffline} served offline`
       );
     });
+    setCarPlayDiagLine("CarPlay: …");
+    void carPlayConnected().then((s) => {
+      if (cancelled) return;
+      const flag = s.flagged == null ? "flag n/a" : `flag ${s.flagged ? "yes" : "no"}`;
+      const scenes = s.sceneStates ? ` · scenes ${s.sceneStates}` : "";
+      setCarPlayDiagLine(
+        `CarPlay: ${s.connected ? "connected" : "not connected"}${s.detached ? " · detached" : ""} · ${flag}${scenes}`
+      );
+    });
     return () => {
       cancelled = true;
     };
@@ -266,6 +277,7 @@ export function AboutSheet({
       env.openWeatherApiKey ? "on" : "off"
     }, tomorrowIo=${env.tomorrowIoApiKey ? "on" : "off"}`,
     iapDebugLine || "iap: loading…",
+    carPlayDiagLine,
     getBasicBannerDebugLine(),
     `API dedupe: ${getDedupeStats().hits} shared / ${getDedupeStats().misses} unique`,
     `Route cache: ${getRouteCacheHitStats().hits} hits / ${getRouteCacheHitStats().misses} misses (${getRouteCacheStats().count} stored)`,

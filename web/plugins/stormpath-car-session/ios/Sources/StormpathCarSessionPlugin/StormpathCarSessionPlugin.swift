@@ -1,7 +1,6 @@
 import Foundation
 import Capacitor
 import UIKit
-import CarPlay
 
 /**
  * Mirrors the active trip into UserDefaults.
@@ -42,16 +41,27 @@ public class StormpathCarSessionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func carPlayConnected(_ call: CAPPluginCall) {
-        /* StormPathCarPlay writes sceneConnected on connect/disconnect. The
-         * scene-type scan alone missed the attached car on some phone builds,
-         * so the companion page never appeared while CarPlay still guided. */
+        /* StormPathCarPlay writes sceneConnected on connect/disconnect. Do not
+         * OR in a connectedScenes type scan here: the scan was only a fallback,
+         * but when iOS keeps a stale CarPlay scene object visible it defeats the
+         * cold-start ghost reset and the phone raises the companion with no car.
+         * The delegate-written flag is the authoritative state; AppDelegate
+         * clears it before any scene can attach after a process death. */
         let flagged = Self.defaults.bool(forKey: Self.prefix + "sceneConnected")
-        let sceneAlive = UIApplication.shared.connectedScenes.contains { $0 is CPTemplateApplicationScene }
+        /* Diagnostics only — these scene states must not influence `connected`.
+         * When a ghost companion report survives the flag reset, this line tells
+         * us whether iOS is still exposing a CarPlay scene or the delegate flag
+         * itself is stale. */
+        let sceneStates = UIApplication.shared.connectedScenes.map {
+            "\($0.session.role.rawValue):\(String(describing: $0.activationState))"
+        }.sorted().joined(separator: ",")
         /* navDetached = "StormPath-only unplug": scene attached but the car
          * display is idle while the phone keeps the trip (companion hides). */
         call.resolve([
-            "connected": flagged || sceneAlive,
+            "connected": flagged,
             "detached": Self.defaults.bool(forKey: Self.prefix + "navDetached"),
+            "flagged": flagged,
+            "sceneStates": sceneStates,
         ])
     }
 

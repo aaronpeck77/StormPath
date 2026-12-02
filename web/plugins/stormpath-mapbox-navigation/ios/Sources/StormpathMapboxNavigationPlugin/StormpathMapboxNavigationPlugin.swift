@@ -233,7 +233,12 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             guard self.sessionActive, StormPathCarPlay.shared.isConnected else {
-                call.resolve(["detached": false])
+                /* Ghost-companion escape hatch: if the presence flag/scene state
+                 * is wrong, the visible Unplug button must still give the phone
+                 * its map back. A real later CarPlay connect or guidance start
+                 * clears navDetached, so this cannot stick to the next trip. */
+                UserDefaults.standard.set(true, forKey: "stormpath.car.navDetached")
+                call.resolve(["detached": true, "forced": true])
                 return
             }
             StormPathCarPlay.shared.detachToPhone()
