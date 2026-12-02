@@ -705,7 +705,6 @@
   .app-shell.nav-fullmap .nav-bottom-stack:has(.landscape-navigation-dock) .nav-bottom-dock__about-row .nav-miles-left-box,
   .app-shell.nav-fullmap .nav-bottom-stack:has(.landscape-navigation-dock) .nav-bottom-dock__about-row .nav-bottom-dock__compass-i-col,
   .app-shell.nav-fullmap .nav-bottom-stack:has(.landscape-navigation-dock) .nav-bottom-dock__about-row .map-about-btn,
-  .app-shell.nav-fullmap .nav-bottom-stack:has(.landscape-navigation-dock) .nav-bottom-dock__about-row .trip-refresh-btn,
   .app-shell.nav-fullmap .nav-bottom-stack:has(.landscape-navigation-dock) .nav-bottom-dock__about-row .drive-compass {
     display: none;
   }

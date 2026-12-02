@@ -87,14 +87,14 @@ export function LandscapeDockContent({ active, children }: { active: boolean; ch
   return target ? createPortal(children, target) : null;
 }
 
-export function LandscapeNavigationDock({ miles, bearing, onRefresh, onInfo, onTools, panelExtras }: {
+export function LandscapeNavigationDock({ miles, bearing, onInfo, onTools, panelExtras }: {
   miles: string | null;
   bearing: number | null;
-  onRefresh?: () => void;
   onInfo: () => void;
   onTools?: () => void;
-  /** iPad-landscape-only extras (miles-left + stop/destination shortcuts) —
-   * CSS-hidden everywhere else, so phones keep the classic dock. */
+  /** Command-panel extras (miles-left + stop/destination shortcuts). CSS
+   * decides which pieces appear: full row on iPad landscape, compact
+   * stop/change shortcuts in phone-landscape MP/RT, hidden otherwise. */
   panelExtras?: ReactNode;
 }) {
   return (
@@ -107,9 +107,8 @@ export function LandscapeNavigationDock({ miles, bearing, onRefresh, onInfo, onT
         {miles ? <NavMilesLeftBox label={miles} /> : null}
       </div>
       <div className="landscape-navigation-dock__controls">
-        {/* DOM order preserved for phone landscape (vertical stack). The iPad
-         * panel re-orders visually via CSS `order` in 21-tablet.css. */}
-        {onRefresh ? <button type="button" className="trip-refresh-btn" aria-label="Refresh the trip" onClick={onRefresh}>↻</button> : null}
+        {/* Visual order is owned by the landscape CSS so phone and tablet
+         * panels can pack the same controls differently. */}
         <DriveCompass bearingDeg={bearing} />
         {onTools ? (
           <button

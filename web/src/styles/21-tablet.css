@@ -676,12 +676,11 @@
     gap: 12px;
   }
 
-  /* Panel row order (left→right): ⓘ · Tools · compass · ↻. DOM order stays
+  /* Panel row order (left→right): ⓘ · Tools · compass. DOM order stays
    * phone-landscape's vertical stack; only the iPad panel re-orders. */
   .landscape-navigation-dock__controls > .map-about-btn { order: 1; }
   .landscape-navigation-dock__controls > .nav-tools-btn { order: 2; }
   .landscape-navigation-dock__controls > .drive-compass { order: 3; }
-  .landscape-navigation-dock__controls > .trip-refresh-btn { order: 4; }
 
   /* MP/RT: ⓘ moves to the about row (with route select) — hide the dock copy. */
   .app-shell.nav-fullmap:not(.nav-drive-ui)
@@ -888,7 +887,7 @@
 /* ── iPad landscape nav dock: single command row (Bill, 588) ──────────────── */
 /* Large-tablet landscape ONLY — phone landscape keeps the stacked dock and
  * grid miles cell from the combined MQ above. Row reads left→right:
- * ⓘ · miles · +Stop · Change … Tools · compass · ↻ — identical in Dr/Mp/Rt. */
+ * ⓘ · miles · +Stop · Change … Tools · compass — identical in Dr/Mp/Rt. */
 @media (orientation: landscape) and (min-width: 800px) and (min-height: 600px) {
   .app-shell.nav-fullmap .landscape-navigation-dock {
     grid-template-columns: minmax(0, 1fr);
@@ -928,7 +927,7 @@
   }
 
   /* Row order: ⓘ · miles · +Stop · Change pack left; Tools' auto margin opens
-   * the gap so Tools · compass · ↻ stay pinned at the right edge. */
+   * the gap so Tools · compass stay pinned at the right edge. */
   .landscape-navigation-dock__controls > .map-about-btn {
     order: 1;
   }
@@ -942,10 +941,6 @@
   .landscape-navigation-dock__controls > .drive-compass {
     order: 4;
   }
-  .landscape-navigation-dock__controls > .trip-refresh-btn {
-    order: 5;
-  }
-
   /* MP/RT: ⓘ joins the dock row like Dr — the about-row copy is gone there. */
   .app-shell.nav-fullmap:not(.nav-drive-ui)
     .landscape-navigation-dock__controls
@@ -1000,8 +995,14 @@
   }
 
   .app-shell.nav-fullmap {
-    /* ~40% of the width for the panel; the rest stays map. */
+    /* ~40% of the width for the panel; the rest stays map. Phone landscape
+     * keeps phone-sized controls too — the shared command-panel MQ above sets
+     * tablet 52/46px chrome, which is what blew the ~390px vertical budget. */
     --sp-ipad-panel-w: clamp(290px, 40vw, 400px);
+    --nav-chrome-control: 42px;
+    --nav-chrome-about: 32px;
+    --nav-chrome-gap: 4px;
+    --nav-bottom-stack-gap: 4px;
   }
 
   /* Bill wants the progress strip to run the phone's full height in landscape.
@@ -1016,9 +1017,9 @@
 
   /* ── Phone panel TBT: the iPad two-column split + rem type is too tall for a
    * ~390px screen — it overflows the panel and pushes the dock/toolbar below
-   * the fold. Stack the maneuvers full-width (text wraps less → shorter box),
-   * put the primary arrow over its message so the space under the arrow is
-   * used, and cap the card so it can never push the bottom buttons off.
+   * the fold. Stack the primary/Then maneuvers full-width (text wraps less →
+   * shorter box), keep the primary arrow beside its message, and cap the card
+   * so it can never push the bottom buttons off.
    * The collapse must not flex-shrink: it is the stack's only shrinkable item,
    * so it was being squeezed below the card's real height and clipping "Then".
    * 46vh + the tighter paddings below fit the full stacked card (~176px at
@@ -1054,18 +1055,23 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Primary maneuver: arrow on top, message uses the full width beneath it. */
+  /* Primary maneuver keeps the usual arrow+text row. Stacking primary/Then
+   * already gives the text nearly the full panel width; putting the arrow on
+   * its own line wasted ~30px of scarce landscape height and clipped the
+   * trailing distance. */
   .ipad-panel-tbt-slot .top-guidance-bar--glanceable .turn-banner-col--primary {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: flex-start;
   }
 
   .ipad-panel-tbt-slot .top-guidance-bar--glanceable .turn-banner-col--primary .turn-banner-icon {
-    align-self: flex-start;
+    flex: 0 0 auto;
+    margin-top: 0.04em;
   }
 
   .ipad-panel-tbt-slot .top-guidance-bar--glanceable .turn-banner-col--primary .turn-banner-text {
-    width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   /* "Then" drops below as a full-width row — top rule replaces the side one. */
@@ -1100,37 +1106,139 @@
     justify-content: flex-start;
   }
 
-  /* Phone panel buttons: unstack. The base landscape rule (06) arranges the
-   * dock controls as a vertical column — a layout from before phones joined
-   * the side panel — so miles/+Stop/Change burned three rows of a ~390px
-   * screen and pushed the bottom toolbar off (Bill, Dec 1 studio probe:
-   * chrome-wrap bottom+112). Borrow the iPad panel arrangement instead: one
-   * horizontal row packed left, wrapping to two compact rows only when the
-   * narrower phone panel truly can't fit the set. Smaller buttons buy back
-   * the height the vertical stack was wasting. */
-  .app-shell.nav-fullmap .landscape-navigation-dock__controls {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+  /* MP/RT phone panel: +Stop/Change ride the dock control row beside the
+   * compass instead of stacking over ⓘ in the about-row. The first unstack
+   * attempt only resized `.panel-extras`, but that wrapper is display:none
+   * outside large-tablet landscape — so nothing visibly changed. Opt the
+   * wrapper in here, hide its duplicate miles chip (the about-row keeps the
+   * real one), and leave Drive on its already-working miles/compass layout. */
+  .app-shell.nav-fullmap:not(.nav-drive-ui) .landscape-navigation-dock {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "messages"
+      "controls";
   }
 
-  .app-shell.nav-fullmap .landscape-navigation-dock__panel-extras {
+  .app-shell.nav-fullmap:not(.nav-drive-ui) .landscape-navigation-dock__miles {
+    display: none;
+  }
+
+  .app-shell.nav-fullmap .landscape-navigation-dock__controls {
+    flex-direction: row;
     flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui) .landscape-navigation-dock__panel-extras {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .landscape-navigation-dock__panel-extras
+    .nav-miles-left-box {
+    display: none;
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .landscape-navigation-dock__panel-extras
+    .nav-dock-above-info-btn {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 0.62rem;
+  }
+
+  /* ⓘ rides the upper control row at the trailing edge, out of the route
+   * select's way. Left-hand panels mirror that to their outer edge. */
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .landscape-navigation-dock__controls
+    > .map-about-btn {
+    display: inline-flex;
+    order: 9;
+  }
+
+  .app-shell.nav-fullmap.app-shell--landscape-hand-left:not(.nav-drive-ui)
+    .landscape-navigation-dock__controls
+    > .map-about-btn {
+    order: -1;
+  }
+
+  /* The about-row becomes one low strip again: miles on the trailing edge,
+   * route select filling the rest. Hide only the old stacked copies of
+   * +Stop/Change; their live controls are the dock extras above. */
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp {
+    align-items: center;
+    min-height: var(--nav-chrome-about, 32px);
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .nav-bottom-dock__info-actions-col {
+    flex-direction: row;
+    align-items: center;
     gap: 5px;
   }
 
-  .app-shell.nav-fullmap .landscape-navigation-dock__panel-extras .nav-dock-above-info-btn {
-    height: 38px;
-    padding: 0 8px;
-    font-size: 0.66rem;
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .nav-bottom-dock__info-actions-col
+    > .nav-dock-above-info-btn {
+    display: none;
   }
 
-  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .map-about-btn,
-  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .nav-tools-btn,
-  .app-shell.nav-fullmap .landscape-navigation-dock__controls > .trip-refresh-btn {
-    height: 38px;
-    width: 38px;
-    min-width: 38px;
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .map-about-btn {
+    display: none;
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .nav-miles-left-box {
+    display: inline-flex;
+  }
+
+  /* Stormy-on used to force a second row inside the about-row. Keep her chip
+   * on the same low strip as miles and the route picker on the short phone screen. */
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .nav-bottom-dock__info-stormy-col {
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__about-row--mp
+    .nav-bottom-dock__stormy-row {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  /* The compact destination pill costs a full row but duplicates actions now
+   * available as +Stop/Change. Hide only that collapsed pill; when either
+   * action opens the real search editor, the row returns at full size. */
+  .app-shell.nav-fullmap:not(.nav-drive-ui)
+    .nav-bottom-stack:has(.landscape-navigation-dock)
+    .nav-bottom-dock__search-myloc-row:has(.nav-dest-compact) {
+    display: none;
+  }
+
+  .app-shell.nav-fullmap .nav-bottom-toolbar {
+    padding: 4px 6px;
+    gap: 3px;
   }
 }

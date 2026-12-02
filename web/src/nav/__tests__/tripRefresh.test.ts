@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   runTripRefresh,
   shouldRunTripRefresh,
-  showTripRefreshButton,
   TRIP_REFRESH_COOLDOWN_MS,
 } from "../tripRefresh";
 
@@ -23,12 +22,5 @@ describe("runTripRefresh", () => {
     expect(shouldRunTripRefresh(null, 1_000)).toBe(true);
     expect(shouldRunTripRefresh(1_000, 1_000 + TRIP_REFRESH_COOLDOWN_MS - 1)).toBe(false);
     expect(shouldRunTripRefresh(1_000, 1_000 + TRIP_REFRESH_COOLDOWN_MS)).toBe(true);
-  });
-
-  it("shows the button on the drive compass only while a trip is going", () => {
-    expect(showTripRefreshButton(true, "drive")).toBe(true);
-    expect(showTripRefreshButton(false, "drive")).toBe(false);
-    expect(showTripRefreshButton(true, "route")).toBe(false);
-    expect(showTripRefreshButton(true, "topdown")).toBe(false);
   });
 });

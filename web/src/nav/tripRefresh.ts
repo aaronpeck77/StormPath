@@ -31,8 +31,3 @@ export function shouldRunTripRefresh(
   if (lastAtMs == null) return true;
   return nowMs - lastAtMs >= cooldownMs;
 }
-
-/** Drive is where the compass and the turn banner live. */
-export function showTripRefreshButton(navigationStarted: boolean, viewMode: string): boolean {
-  return navigationStarted && viewMode === "drive";
-}

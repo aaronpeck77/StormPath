@@ -14,7 +14,6 @@ import { SearchBar, type SearchSuggestion } from "./SearchBar";
 import { RouteStopsBar } from "./RouteStopsBar";
 import { BottomToolbar } from "./BottomToolbar";
 import { isNarrowPhoneViewport } from "./mapFitLogic";
-import { showTripRefreshButton } from "../nav/tripRefresh";
 import { stormyButtonFor } from "../voice/voiceLevel";
 import { StormyButton, stormyTurnImminent } from "./StormyButton";
 import { useSettingsStore } from "../state/settingsStore";
@@ -41,7 +40,6 @@ function DockAboutRow({
   onOpenAbout,
   compass,
   stormy,
-  refresh,
   tools,
   leadingActions,
   infoAside,
@@ -53,7 +51,6 @@ function DockAboutRow({
   onOpenAbout: () => void;
   compass?: ReactNode;
   stormy?: ReactNode;
-  refresh?: ReactNode;
   tools?: ReactNode;
   /** Small stacked shortcuts rendered directly above the info button. */
   leadingActions?: ReactNode;
@@ -86,7 +83,6 @@ function DockAboutRow({
         <div className={aboutRowClass}>
           <div className="nav-bottom-dock__drive-about-cluster">
             <div className="nav-bottom-dock__compass-i-col">
-              {refresh}
               {compass}
               {info}
               {tools}
@@ -107,7 +103,6 @@ function DockAboutRow({
   return (
     <div className={aboutRowClass}>
       <div className="nav-bottom-dock__info-stormy-col">
-        {refresh}
         {compass}
         {info}
         {tools}
@@ -144,8 +139,6 @@ type Props = {
 
   /* Drive / topdown about-row */
   driveMapBearingDeg: number | null;
-  /** Drive only. Restarts stuck guidance and live data without ending the trip. */
-  onRefreshTrip?: () => void;
   onOpenAbout: () => void;
   /** Tablet-only direct entry to the StormPath Tools sheet (hidden on phones via CSS). */
   onOpenTools?: () => void;
@@ -160,9 +153,6 @@ type Props = {
   previewLegIndex: number | null;
   handlePreviewRouteSelect: (id: string) => void;
   routeDockDetail: string | undefined;
-  /** "Another way" — re-plan the alternates around a different corridor. */
-  onAnotherWay?: () => void;
-  anotherWayBusy?: boolean;
   /** Pre-trip briefing pill — planning surface only, rendered beside the route picker. */
   tripBriefingPill?: ReactNode;
   radarMapOverlayOn: boolean;
@@ -271,7 +261,6 @@ export function AppBottomChrome({
   onChangeDestination,
   isChangingDestination = false,
   driveMapBearingDeg,
-  onRefreshTrip,
   onOpenAbout,
   onOpenTools,
   driveDistanceRemainingLabel,
@@ -282,8 +271,6 @@ export function AppBottomChrome({
   previewLegIndex,
   handlePreviewRouteSelect,
   routeDockDetail,
-  onAnotherWay,
-  anotherWayBusy = false,
   tripBriefingPill,
   radarMapOverlayOn,
   radarFrameTimeLabel,
@@ -527,10 +514,11 @@ export function AppBottomChrome({
     </>
   );
 
-  /* iPad-landscape dock extras: miles-left + the mid-route shortcuts ride
-   * inside the LandscapeNavigationDock controls row. The wrapper is
-   * CSS-hidden everywhere except large-tablet landscape, so phone docks are
-   * untouched. Order there: ⓘ · miles · +Stop · Change | Tools · compass · ↻. */
+  /* Command-panel dock extras: miles-left + the mid-route shortcuts ride
+   * inside the LandscapeNavigationDock controls row. Large-tablet landscape
+   * shows the full set; phone-landscape MP/RT reuses only +Stop/Change so the
+   * about-row can stay one low strip. iPad order: ⓘ · miles · +Stop · Change
+   * | Tools · compass. */
   const dockPanelExtras = (
     <div className="landscape-navigation-dock__panel-extras">
       {driveDistanceRemainingLabel ? (
@@ -540,8 +528,8 @@ export function AppBottomChrome({
     </div>
   );
 
-  /* MP/RT route-select strip (picker + try-another-way, or the radar clock
-   * fallback). Shared by the phone about-row and the iPad panel row. */
+  /* MP/RT route-select strip (picker or the radar clock fallback). Shared by
+   * the phone about-row and the iPad panel row. */
   const mpRouteSlot = routePickItems.length >= 1 ? (
     <div className="nav-bottom-dock__route-toggle-slot nav-bottom-dock__route-toggle-slot--inline">
       <RoutePickControl
@@ -552,18 +540,6 @@ export function AppBottomChrome({
         onSelect={handlePreviewRouteSelect}
         detail={routeDockDetail}
       />
-      {onAnotherWay ? (
-        <button
-          type="button"
-          className="nav-another-way-btn"
-          aria-label="Try another route option"
-          title="Try another route option"
-          disabled={anotherWayBusy}
-          onClick={onAnotherWay}
-        >
-          ⇄
-        </button>
-      ) : null}
     </div>
   ) : radarMapOverlayOn && radarFrameTimeLabel ? (
     <div
@@ -601,18 +577,6 @@ export function AppBottomChrome({
             onSelect={handlePreviewRouteSelect}
             detail={routeDockDetail}
           />
-          {onAnotherWay && navigationStarted && routePickItems.length >= 1 ? (
-            <button
-              type="button"
-              className="nav-another-way-btn"
-              aria-label="Try another route option"
-              title="Try another route option"
-              disabled={anotherWayBusy}
-              onClick={onAnotherWay}
-            >
-              ⇄
-            </button>
-          ) : null}
         </div>
       ) : planRoutesLength === 0 && userLngLat ? (
         <button
@@ -658,11 +622,6 @@ export function AppBottomChrome({
       {!trafficBypassCompareActive ? panelWidgets : null}
       {navigationStarted ? (
         <LandscapeNavigationDock miles={driveDistanceRemainingLabel} bearing={driveMapBearingDeg}
-          onRefresh={
-            showTripRefreshButton(navigationStarted, viewMode) && onRefreshTrip
-              ? onRefreshTrip
-              : undefined
-          }
           onInfo={onOpenAbout} onTools={onOpenTools} panelExtras={dockPanelExtras} />
       ) : null}
       {!trafficBypassCompareActive ? (
@@ -686,19 +645,6 @@ export function AppBottomChrome({
               stormyOn={talkOn}
               onOpenAbout={onOpenAbout}
               tools={toolsButton}
-              refresh={
-                showTripRefreshButton(navigationStarted, viewMode) && onRefreshTrip ? (
-                  <button
-                    type="button"
-                    className="trip-refresh-btn"
-                    aria-label="Refresh the trip"
-                    title="Refresh the trip without leaving it"
-                    onClick={onRefreshTrip}
-                  >
-                    ↻
-                  </button>
-                ) : null
-              }
               compass={<DriveCompass bearingDeg={driveMapBearingDeg} />}
               stormy={talkButton}
             >

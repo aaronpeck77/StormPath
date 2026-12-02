@@ -2196,7 +2196,8 @@ export default function App() {
    *  watchdog below and Jeff's manual "fix camera" tap for when the watchdog misses one. */
   const resyncDriveCamera = useCallback(() => setFollowCamResyncKey((k) => k + 1), []);
 
-  /** Wake a frozen turn banner, camera, and live data without leaving the trip. */
+  /** Wake a frozen turn banner, camera, and live data without leaving the trip.
+   * No visible button — Stormy/automatic recovery can still ask for this. */
   const refreshTripInPlace = useCallback(() => {
     const now = Date.now();
     if (!shouldRunTripRefresh(lastTripRefreshAtMsRef.current || null, now)) return;
@@ -3695,7 +3696,6 @@ export default function App() {
           navigationStarted={navigationStarted}
           viewMode={viewMode}
           driveMapBearingDeg={driveMapBearingDeg}
-          onRefreshTrip={refreshTripInPlace}
           onOpenAbout={() => setAboutOpen(true)}
           onOpenTools={() => setToolsOpen(true)}
           panelWidgets={
@@ -3789,9 +3789,6 @@ export default function App() {
           previewLegIndex={previewLegIndex}
           handlePreviewRouteSelect={handlePreviewRouteSelect}
           routeDockDetail={routeDockDetail}
-          onAnotherWay={() => {
-            void refreshAlternateRoutesOnly({ allowDuringDrive: true, anotherWay: true });
-          }}
           tripBriefingPill={
             !navigationStarted && plan.routes.length > 0 ? (
               <button

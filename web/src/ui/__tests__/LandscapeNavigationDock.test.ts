@@ -7,17 +7,17 @@ import { readAppCss } from "../../styles/appCss";
 const render = () =>
   renderToStaticMarkup(createElement(LandscapeNavigationDock, {
     miles: "42 mi", bearing: 90,
-    onRefresh: () => undefined, onInfo: () => undefined, onTools: () => undefined,
+    onInfo: () => undefined, onTools: () => undefined,
   }));
 
 describe("landscape navigation dock", () => {
   it("puts miles and messages above the drive button row", () => {
     const html = render();
     // DOM order: messages → miles → controls, so buttons sit just over bottom chrome.
-    // Phone landscape keeps this order (vertical stack); the iPad panel re-orders via CSS.
-    expect(html.indexOf("42 mi remaining")).toBeLessThan(html.indexOf("Refresh the trip"));
-    expect(html.indexOf("Refresh the trip")).toBeLessThan(html.indexOf("North indicator"));
+    // CSS decides whether each landscape form factor keeps or re-orders those pieces.
+    expect(html.indexOf("42 mi remaining")).toBeLessThan(html.indexOf("North indicator"));
     expect(html.indexOf("North indicator")).toBeLessThan(html.indexOf("StormPath Tools"));
+    expect(html).not.toContain("Refresh the trip");
     expect(html.indexOf("StormPath Tools")).toBeLessThan(html.indexOf("About StormPath"));
     expect(html).toContain('id="landscape-navigation-messages"');
     expect(html).not.toContain("nav-bottom-toolbar");
@@ -28,11 +28,29 @@ describe("landscape navigation dock", () => {
     expect(html).toContain("About StormPath");
     expect(html).toContain("StormPath Tools");
     expect(html).toContain("North indicator");
-    expect(html).toContain("Refresh the trip");
+    expect(html).not.toContain("Refresh the trip");
     const css = await readAppCss();
-    // MP/RT hides the dock ⓘ so the about row can carry it beside route select.
+    // iPad re-orders the dock copy; phone MP/RT lifts it to the upper control row.
     expect(css).toContain(".landscape-navigation-dock__controls > .map-about-btn { order: 1; }");
+    expect(css).toContain("> .map-about-btn {\n    display: inline-flex;\n    order: 9;");
+    expect(css).toContain(".nav-bottom-dock__about-row--mp\n    .map-about-btn {\n    display: none;");
     expect(css).toContain(".nav-bottom-dock__about-row\n    .nav-tools-btn");
+  });
+
+  it("compacts active phone-landscape MP/RT chrome without collapsing the search editor", async () => {
+    const css = await readAppCss();
+    expect(css).toContain("--nav-chrome-control: 42px");
+    expect(css).toContain("--nav-chrome-about: 32px");
+    expect(css).toContain(
+      ".app-shell.nav-fullmap:not(.nav-drive-ui) .landscape-navigation-dock__panel-extras {\n    display: flex;"
+    );
+    expect(css).toContain("> .nav-dock-above-info-btn {\n    display: none;");
+    expect(css).toContain(
+      ".nav-bottom-dock__search-myloc-row:has(.nav-dest-compact) {\n    display: none;"
+    );
+    expect(css).toContain(
+      ".turn-banner-col--primary {\n    flex-direction: row;\n    align-items: flex-start;"
+    );
   });
 
   it("preserves original content before mounting and outside active navigation", () => {
