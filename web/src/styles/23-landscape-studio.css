@@ -1,0 +1,61 @@
+/* Landscape layout studio (?studio=landscape) — dev/review harness chrome.
+ * Full-screen surface that embeds the real app in a device-sized iframe. */
+
+.landscape-studio {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #10151c;
+  color: #e8eef5;
+  font-family: inherit;
+  z-index: 9999;
+}
+
+.landscape-studio__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: #1a2230;
+  border-bottom: 1px solid #2b3a4f;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.landscape-studio__bar select,
+.landscape-studio__bar button {
+  font: inherit;
+  color: inherit;
+  background: #243146;
+  border: 1px solid #38496b;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.landscape-studio__bar button:hover {
+  background: #2d3d58;
+}
+
+.landscape-studio__dims {
+  color: #8fa3bd;
+  font-size: 12px;
+}
+
+.landscape-studio__stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 16px;
+}
+
+.landscape-studio__frame {
+  border: 2px solid #38496b;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+  flex: none;
+}

@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { LandscapeStudio, landscapeStudioActive } from "./ui/studio/LandscapeStudio.tsx";
 import { initRevenueCat } from "./billing/revenueCat";
 import { stormpathFlavorGuardString } from "./config/buildFlavor";
 import { getWebEnv } from "./config/env";
@@ -184,11 +185,14 @@ hydrateSafeStorage().finally(() => {
   void initRevenueCat({ iosApiKey: getWebEnv().revenueCatApiKeyIos });
   startMapboxUsageMeter();
 
+  /* Landscape layout studio (?studio=landscape) replaces the app entirely —
+   * the studio embeds its own clean instance in a device-sized iframe, so
+   * booting the full app underneath would double the cost for nothing. */
+  const landscapeStudio = landscapeStudioActive();
+
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>
+      <ErrorBoundary>{landscapeStudio ? <LandscapeStudio /> : <App />}</ErrorBoundary>
     </StrictMode>
   );
 
