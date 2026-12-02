@@ -8,6 +8,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
+        /* CarPlay ghost-flag reset: StormPathCarPlay persists sceneConnected in
+         * UserDefaults on scene connect/disconnect, but when the app dies while
+         * connected (kill/crash/jetsam) the disconnect write never happens and
+         * the flag goes stale — the phone then believes the van is attached and
+         * raises the CarPlay companion with no car present. At cold start no
+         * scene can exist yet (scenes attach after this returns), so the truth
+         * is always "not connected"; a real car scene re-flags within moments
+         * via connect(). */
+        UserDefaults.standard.set(false, forKey: "stormpath.car.sceneConnected")
+        UserDefaults.standard.set(false, forKey: "stormpath.car.navDetached")
         return true
     }
 
