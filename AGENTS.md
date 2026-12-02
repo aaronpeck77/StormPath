@@ -1,81 +1,65 @@
-# StormPath — Forge handoff (for Cursor Agent)
+# StormPath Android — agent handoff
 
-You are on the user's **personal PC (Forge)**. StormPath was developed on a work laptop and should live under `C:\My Apps\StormPath - v3` (there may also be `StormPath  - Copy_Stable`). Local Cursor chat history did **not** sync. This file is the continuity brief.
+This repository is the **Android-only workspace** for StormPath. It was split from the iOS StormPath GitHub repository on 2026-12-01 so iOS sessions do not confuse Android branches, workflows, or commits with the live iOS track.
 
-## Your job right now
+## Repository facts
 
-Help Bill get StormPath running on Forge (web first; mobile/iOS only if he asks). Prefer local/dev and existing docs. Do **not** push production Netlify/App Store changes unless he explicitly asks.
+- GitHub: `aaronpeck77/StormPath-Android`
+- Default/working branch: `android/scaffold`
+- Local Forge path: `C:\Users\ACCESS\Documents\TestDrive\StormPath-Android`
+- Original iOS repository: `aaronpeck77/StormPath`
+- The Android branch was deleted from the original iOS GitHub repository only after this repository was verified at the same commit.
 
-## What StormPath is
+## Critical architecture warning
 
-Driving-first multi-route navigation / "route command center" with Mapbox map, traffic ETAs, and fused situation layer (weather/radar/hazards). Web (Vite + React) for fast UI; mobile (Expo + React Native + Mapbox) for phone / future CarPlay. Closed beta / TestFlight docs exist under `docs/`.
-
-## Stack & paths
-
-- Preferred path: `C:\My Apps\StormPath - v3`
-- `web/` — Vite + React + Mapbox (primary day-to-day)
-- `mobile/` — Expo / RN (dev builds, not Expo Go)
-- Apple signing keys often live in parent folder `C:\My Apps\` (`AuthKey_*.p8`, `certificate.p12`, etc.) — keep them; never commit
-- Human onboarding already exists: `START_HERE.md` and `README.md` — follow those
-
-## First-run checklist (do these)
-
-1. Open folder `StormPath - v3` in Cursor (not only the stable copy unless Bill says so).
-2. Confirm `web/.env` exists with at least `VITE_MAPBOX_TOKEN=...`. If missing, copy from `web/.env.example` and ask Bill for keys — do not invent tokens.
-3. Ensure Node.js LTS is installed.
-4. Run web:
-   ```bash
-   cd web
-   npm install
-   npm run dev
-   ```
-   Or point Bill at `web/RUN_APP.bat` double-click if present.
-5. Local URL is usually `http://localhost:5173`. Phone on same Wi‑Fi uses the Network URL from the terminal / bat file.
-6. For mobile later: see `mobile/README.md` and `mobile/.env.example` (`EXPO_PUBLIC_MAPBOX_TOKEN`), plus Mapbox download token in `mobile/app.json` for prebuild.
-
-## Docs to prefer
-
-- `START_HERE.md` — non-coder install steps
-- `docs/NETLIFY_HOSTING.md`, `docs/BETA_READINESS.md`, `docs/TESTER_NOTES.md`
-- `docs/GITHUB_TESTFLIGHT_ONLY.md` — TestFlight without Mac
-- `web/docs/IOS_APP_STORE.md` — Capacitor / App Store path under `web/ios/`
-- `docs/GOLD_STANDARD.md` — **sealed known-good tip** (`gold/current` + dated `gold/…` tags). Do not move gold unless Bill asks to seal/promote.
-- `docs/BRAIN.md` — **Forge idea notebook**. **Priority 1 (open on `native/drive`):** native-feel Drive (cam/puck/reliability vs Apple/Google/Waze). Dark Sky glance is **shelved**. See `docs/NATIVE_TRACK.md`.
-- Dual track: **`master`** = live App Store / leave it alone. **`native/drive`** = native shell work. Do not merge native into master or ship store from it unless Bill asks.
-
-## Context Bill shared (business / legal — do not ignore)
-
-- Beta testers (work friends) used StormPath on company phones; company allows personal use of phones/laptops — still treat production/store deploys carefully.
-- He is moving development off the company laptop onto Forge. Help him run locally; don't expand internal company beta without him asking.
+This is a mirror/fork of the full StormPath tree, not a truly independent Android-only codebase. Roughly 95% of the product is the shared web bundle in `web/`; Android adds the Capacitor shell and native bridges. Shared web fixes made in the iOS repository do **not** automatically appear here. Sync shared code deliberately and only when Bill asks; do not casually merge or cherry-pick without understanding which iOS behaviors are mid-test.
 
 ## Rules of engagement
 
-- **Batch pushes (Oct 24, 2026):** Do NOT `git push` until Bill says so. Stack multiple completed changes into local commits; he chooses when to push — saves daily GitHub Actions/minute limits. Still commit locally per completed unit of work so progress is never lost.
-- **Drive-test gate (Oct 24, 2026):** After a TestFlight build with real behavior changes, STOP adding feature edits until Bill has done a simple test and a real drive test and reported back. Too many stacked edits without driving makes failures impossible to pin down. Fix only what his test reports; park new ideas in Brain until then.
-- **Netlify is credit-conserved (Oct 24, 2026):** Do NOT trigger Netlify deploys unless there is a real need (function change, `public/` page update, or Bill asks). The `netlify-ignore.sh` gate already skips most builds — respect it; do not work around it.
-- Do not deploy to Netlify / TestFlight / App Store unless Bill asks.
-- Do not commit `.env` files or Apple certificates/keys.
-- Netlify should not rebuild on every GitHub push: `web/scripts/netlify-ignore.sh` skips Drive/UI-only and branch deploys. Only functions / `public/` / Netlify config should spend build minutes (see `docs/NETLIFY_HOSTING.md`).
-- Prefer fixing what Bill hits in testing over large refactors.
-- If he also has SiteBible open, treat them as separate products/folders.
-- Keep thinking about parked Brain items (`docs/BRAIN.md`, `docs/BRAIN_THINKING.md`) while doing other work. Jot connections. Do not build P2/P3 until he asks.
+- Do **not** push unless Bill explicitly asks.
+- Work on `android/scaffold` in this repository unless Bill says otherwise.
+- Do not merge toward `master` or touch the iOS repository from Android sessions.
+- Do not trigger Netlify, TestFlight, App Store, or production deploys.
+- Never commit `.env`, keystores, passwords, service-account JSON, or signing secrets.
+- `web/.env` is expected locally for Mapbox/weather keys and must remain untracked.
+- Use `[skip ci]` for documentation-only commits when appropriate.
 
-## Standing task: shrink App.tsx incrementally (Oct 24, 2026)
+## Current Android state
 
-**Any time** a task touches a subsystem that lives inside `web/src/App.tsx` (~3,000 lines of hook orchestration), the agent is expected — *without Bill asking* — to check whether that subsystem's cluster of hooks/state/callbacks can be extracted into its own hook or component (`hooks/use*.ts`, `nav/`, `ui/`). Bill will not remember to ask; do it as part of the fix.
+Read `docs/ANDROID_HANDOFF.md` first. As of the split:
 
-- Extract **one** cluster per task, keep behavior identical, verify `tsc --noEmit` + `npm test` + `npm run build` still pass.
-- Already extracted (do not re-extract): settings → `state/settingsStore.ts`, trip plan → `state/tripPlanStore.ts`, route compute → `nav/useComputeRoutes.ts`, status banners → `ui/AppStatusBanners.tsx`, map stage → `ui/AppMapStage.tsx`, bottom/top chrome, about/hazard sheets.
-- Prefer extraction opportunities in code being changed anyway — never refactor untouched subsystems just for the split.
+- Android Capacitor shell and Kotlin bridges are implemented.
+- Emulator guidance, speech, device-motion, back/lifecycle handling, narrow-phone portrait fixes, and very-short-landscape Drive fixes are implemented.
+- Debug CI exists in `.github/workflows/android-build.yml`.
+- Offline trip packs are not implemented.
+- Real Play signing key, Play/AdMob/RevenueCat console setup, and real-phone testing remain Bill/account gates.
 
-## Conventions learned (Devin, Oct 24 2026)
+Useful local paths:
 
-- `master` is the single live track; `native/drive` graduated/merged. TestFlight fires on every push to `master` — put `[skip ci]` in docs-only commits to save macOS runner minutes.
-- Keep requests cheap: `dedupeRequest` is wired into Mapbox Directions + OpenWeather; `routeCache` is wired into `useComputeRoutes` (clean plans only). Reuse these utils for new network paths.
-- Do not re-add speculative utilities unless a real consumer exists (syncQueue, optimisticUpdates, memoryManager, useOfflineState were removed — safeStorage/useAppOnline already cover it).
-- Deterministic web verification: `npm test -- --exclude "src/weatherAlerts/__tests__/nwsUsProvider.integration.test.ts" --testTimeout 20000` from `web/`, then `npm run build:testflight`. The excluded integration test requires live NWS alerts; report its exclusion. Image-render tests can exceed the default 5-second timeout under parallel build/test load.
-- **Capacitor bumps need the plugin pins moved too:** `web/plugins/stormpath-*/Package.swift` each pin `capacitor-swift-pm` with `exact:` — bump them to match the npm `@capacitor/*` version in the same commit or SPM resolution fails in CI (build 645 lesson).
+- Stable low-resolution emulator launcher: `web/RUN_ANDROID_EMULATOR_SW.bat`
+- Experimental host-GPU emulator launcher: `web/RUN_ANDROID_EMULATOR_LP.bat` — use cautiously; it has produced white frames/CDP stalls.
+- Bill's sideload APK is currently copied to `C:\Users\ACCESS\Downloads\StormPath-android-debug.apk` on Forge, but that file is outside git and can become stale.
 
-## After web runs
+## Verification commands
 
-Ask Bill what he wants next. Work happens on short-lived feature branches → PR → `master`. TestFlight fires on every push to `master` (or manual workflow_dispatch). App Store only when Bill explicitly asks.
+From `web/`:
+
+```bash
+npm test -- --exclude "src/weatherAlerts/__tests__/nwsUsProvider.integration.test.ts" --testTimeout 60000
+npm run build:testflight
+npx cap sync android
+```
+
+From `web/android/` with Java 21 available:
+
+```bash
+./gradlew assembleDebug
+./gradlew assembleDebug -PstormpathDebugAbi=arm64-v8a
+./gradlew bundleRelease
+```
+
+The excluded NWS integration test requires live NWS alert data; report that exclusion. Image-render tests can exceed shorter timeouts under load.
+
+## Console/account boundaries
+
+Bill handles Google Play Console, AdMob, RevenueCat, identity verification, public store forms, and final legal/data-safety answers. Use `docs/ANDROID_PLAY_CONSOLE_WORKSHEET.md` as the worksheet. Do not type or store real passwords in chat, git, screenshots, or documentation.
