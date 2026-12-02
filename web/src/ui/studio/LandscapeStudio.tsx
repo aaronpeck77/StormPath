@@ -34,10 +34,37 @@ export function landscapeStudioActive(): boolean {
   return new URLSearchParams(window.location.search).get("studio") === "landscape";
 }
 
+/* Coachmark one-shot tips and first-run modals share localStorage with the
+ * frame (same origin), so the studio pre-dismisses them all before the frame
+ * boots — otherwise every studio session opens buried under "Got it" cards
+ * that a real phone user dismissed months ago. */
+const COACHMARK_IDS = [
+  "advisory-bar",
+  "info-button",
+  "view-cycle",
+  "add-a-stop",
+  "progress-rail-v2",
+  "progress-rail",
+  "route-info-panel",
+];
+
+function preDismissCoachmarks(): void {
+  try {
+    for (const id of COACHMARK_IDS) {
+      window.localStorage.setItem(`stormpath:coachmark:${id}:v1`, "done");
+    }
+  } catch {
+    /* storage unavailable — frame will show tips, harmless */
+  }
+}
+
 export function LandscapeStudio() {
   const [deviceId, setDeviceId] = useState("iphone-std");
   const [portrait, setPortrait] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
+
+  /* Runs once before the first frame mount and again on every manual reload. */
+  useMemo(preDismissCoachmarks, [frameKey]);
 
   const device = DEVICES.find((d) => d.id === deviceId) ?? DEVICES[1]!;
   const width = portrait ? device.height : device.width;
@@ -83,6 +110,7 @@ export function LandscapeStudio() {
             key={frameKey}
             title="StormPath device frame"
             src={frameSrc}
+            allow="geolocation"
             style={{ width, height, border: 0 }}
           />
         </div>
