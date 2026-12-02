@@ -157,6 +157,85 @@ export function closestAlongRouteMeters(user: LngLat, geometry: LngLat[]): {
   return { alongMeters: bestAlong, lateralMetersApprox: bestLat };
 }
 
+/**
+ * Continuity-aware progress projection for active navigation.
+ *
+ * The whole-line scan in {@link closestAlongRouteMeters} is correct when the driver
+ * could be anywhere (planning, first fix), but wrong once a trip is underway: on any
+ * route whose line passes near itself — loops, bent detours, self-crossing grid
+ * roads — ordinary GPS jitter can win on the WRONG occurrence and jump progress
+ * miles forward. Nov 30 false arrival: a shaping-stop-bent route crossed itself,
+ * the projection leapt ~10km onto the final leg, remaining collapsed, and the app
+ * announced a phantom arrival halfway home (both devices, same spot — geometry,
+ * not noise).
+ *
+ * This scans only segments whose along-range intersects [anchor-window, anchor+window].
+ * If the best in-window match is close enough laterally to be the driver's real road,
+ * it wins (continuous: true). Otherwise we fall back to the global scan — legitimate
+ * large jumps (rejoin far ahead, reroute reseed) must remain possible.
+ */
+export function projectAlongRouteContinuous(
+  user: LngLat,
+  geometry: LngLat[],
+  anchorAlongM: number,
+  opts?: { windowM?: number; lateralOkM?: number }
+): { alongMeters: number; lateralMetersApprox: number; continuous: boolean } {
+  const windowM = opts?.windowM ?? 1500;
+  const lateralOkM = opts?.lateralOkM ?? 60;
+  if (geometry.length < 2 || !Number.isFinite(anchorAlongM) || anchorAlongM < 0) {
+    const global = closestAlongRouteMeters(user, geometry);
+    return { ...global, continuous: false };
+  }
+
+  let bestAlong = 0;
+  let bestLat = 1e12;
+  let cum = 0;
+  const lo = anchorAlongM - windowM;
+  const hi = anchorAlongM + windowM;
+
+  for (let i = 0; i < geometry.length - 1; i++) {
+    const A = geometry[i]!;
+    const B = geometry[i + 1]!;
+    const segLen = haversineMeters(A, B);
+    const segStart = cum;
+    const segEnd = cum + segLen;
+    cum = segEnd;
+    /* Skip segments wholly outside the continuity window. */
+    if (segEnd < lo || segStart > hi) continue;
+    const midLat = ((A[1] + B[1]) / 2) * (Math.PI / 180);
+    const cos = Math.cos(midLat) * 111_320;
+    const mLat = 111_320;
+    const ax = A[0] * cos;
+    const ay = A[1] * mLat;
+    const bx = B[0] * cos;
+    const by = B[1] * mLat;
+    const px = user[0] * cos;
+    const py = user[1] * mLat;
+    const abx = bx - ax;
+    const aby = by - ay;
+    const apx = px - ax;
+    const apy = py - ay;
+    const ab2 = abx * abx + aby * aby;
+    const tt = ab2 < 1e-12 ? 0 : Math.max(0, Math.min(1, (apx * abx + apy * aby) / ab2));
+    const qx = ax + tt * abx;
+    const qy = ay + tt * aby;
+    const dist = Math.hypot(px - qx, py - qy);
+    const along = segStart + tt * segLen;
+    if (dist < bestLat) {
+      bestLat = dist;
+      bestAlong = along;
+    }
+  }
+
+  if (bestLat <= lateralOkM) {
+    return { alongMeters: bestAlong, lateralMetersApprox: bestLat, continuous: true };
+  }
+  /* Nothing believable near the anchor — the driver is genuinely elsewhere on the
+   * line (rejoin, reroute reseed) or off it entirely; global scan decides. */
+  const global = closestAlongRouteMeters(user, geometry);
+  return { ...global, continuous: false };
+}
+
 /** Closest point on the polyline to `user` (same projection as {@link closestAlongRouteMeters}). */
 export function closestPointOnPolyline(
   user: LngLat,

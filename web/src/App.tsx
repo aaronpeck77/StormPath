@@ -76,6 +76,7 @@ import {
 } from "./services/mapboxDirectionsTraffic";
 import {
   closestAlongRouteMeters,
+  projectAlongRouteContinuous,
   pointAtAlongMeters,
   polylineLengthMeters,
 } from "./nav/routeGeometry";
@@ -1953,8 +1954,12 @@ export default function App() {
   const advisoryUserAlongM = useMemo(() => {
     const g = guidanceRoute?.geometry;
     if (!g?.length) return 0;
+    /* Continuity-aware: a bent/looping route passes near itself, and the naive
+     * whole-line scan jumped miles forward there on ordinary GPS jitter — the
+     * Nov 30 phantom arrival. The core along anchors the scan window so only a
+     * genuine rejoin/reroute can move progress far. */
     const projected = effectiveUserLngLat
-      ? closestAlongRouteMeters(effectiveUserLngLat, g).alongMeters
+      ? projectAlongRouteContinuous(effectiveUserLngLat, g, userAlongGuidanceM).alongMeters
       : 0;
     /* Core alongM resets when the corridor is replaced, which pinned Route Info's
      * YOU line on the far left late in the trip. GPS on this same line is the
@@ -2050,7 +2055,7 @@ export default function App() {
     const g = navigationGuidanceGeometry ?? guidanceRoute?.geometry;
     if (!g || g.length < 2) return userAlongGuidanceM;
     const gps = effectiveUserLngLat
-      ? closestAlongRouteMeters(effectiveUserLngLat, g).alongMeters
+      ? projectAlongRouteContinuous(effectiveUserLngLat, g, userAlongGuidanceM).alongMeters
       : 0;
     return fartherAlongMeters(userAlongGuidanceM, gps, guidanceRouteLengthM);
   }, [
