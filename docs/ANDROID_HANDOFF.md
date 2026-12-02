@@ -2,13 +2,13 @@
 
 You are picking up the **Android port** of StormPath. This document is your complete briefing. Bill Peck is the owner — a non-coder solo founder; communicate in plain language, be honest about tradeoffs, and never push or deploy without his explicit say-so.
 
-## Repository separation — 2026-12-01: read this first
+## Repository/workspace layout — 2026-12-01: read this first
 
-Android now lives in the separate public GitHub repository `aaronpeck77/StormPath-Android`, default branch `android/scaffold`. The original iOS repository is `aaronpeck77/StormPath`; its remote `android/scaffold` branch was deleted only after this Android repository was verified at the same commit (`fe56c58`). This is still a full-tree mirror/fork, not a truly independent Android-only codebase: most product behavior is the shared web bundle in `web/`. Sync shared upstream web fixes deliberately and only when Bill asks.
+StormPath is back to **one GitHub repository**: `aaronpeck77/StormPath`. Platform sessions are separated by local working trees, not by repository. Android work happens in `C:\Users\ACCESS\Documents\TestDrive\StormPath-Android` on branch `android/scaffold`; iOS/master work happens in `C:\Users\ACCESS\Documents\TestDrive\StormPath-iOS` on `master`. The temporary mirror repository `aaronpeck77/StormPath-Android` is deprecated and should not be used. This Android branch still contains the full tree: most product behavior is the shared web bundle in `web/`, so shared web changes can affect iOS. Sync, merge, or cherry-pick shared code deliberately and only when Bill asks.
 
 ## Current status — 2026-11-30: read this before the original plan
 
-**Do not restart at step zero.** The Android shell, native navigation bridge, small native bridges, monetization plumbing, CI debug workflow, and release-signing plumbing are already implemented and emulator-verified on branch `android/scaffold`. The branch is the Android workspace's default branch and has **not** been merged toward the iOS `master` track.
+**Do not restart at step zero.** The Android shell, native navigation bridge, small native bridges, monetization plumbing, CI debug workflow, and release-signing plumbing are already implemented and emulator-verified on branch `android/scaffold`. The branch is the Android working branch in the single StormPath repository and has **not** been merged toward the iOS `master` track.
 
 Local commits so far, oldest to newest:
 

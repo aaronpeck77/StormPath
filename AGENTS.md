@@ -1,32 +1,36 @@
 # StormPath Android — agent handoff
 
-This repository is the **Android-only workspace** for StormPath. It was split from the iOS StormPath GitHub repository on 2026-12-01 so iOS sessions do not confuse Android branches, workflows, or commits with the live iOS track.
+This is the **Android local checkout** of the single StormPath repository. The one-repo/two-folder arrangement exists so iOS and Android sessions do not share a working tree or overwrite each other's uncommitted work.
 
-## Repository facts
+## Repository and workspace facts
 
-- GitHub: `aaronpeck77/StormPath-Android`
-- Default/working branch: `android/scaffold`
-- Local Forge path: `C:\Users\ACCESS\Documents\TestDrive\StormPath-Android`
-- Original iOS repository: `aaronpeck77/StormPath`
-- The Android branch was deleted from the original iOS GitHub repository only after this repository was verified at the same commit.
+- GitHub repository: `aaronpeck77/StormPath`
+- This checkout's branch: `android/scaffold`
+- Android local Forge path: `C:\Users\ACCESS\Documents\TestDrive\StormPath-Android`
+- iOS local Forge path: `C:\Users\ACCESS\Documents\TestDrive\StormPath-iOS` — do not edit it from Android sessions
+- Old transition/backup folder: `C:\Users\ACCESS\Documents\TestDrive\StormPath` — leave alone unless Bill explicitly asks
+- Temporary mirror repository `aaronpeck77/StormPath-Android` is deprecated. Do not use it as a remote unless Bill explicitly revives that plan.
 
 ## Critical architecture warning
 
-This is a mirror/fork of the full StormPath tree, not a truly independent Android-only codebase. Roughly 95% of the product is the shared web bundle in `web/`; Android adds the Capacitor shell and native bridges. Shared web fixes made in the iOS repository do **not** automatically appear here. Sync shared code deliberately and only when Bill asks; do not casually merge or cherry-pick without understanding which iOS behaviors are mid-test.
+This branch contains the full StormPath tree, not a truly independent Android-only codebase. Roughly 95% of the product is the shared web bundle in `web/`; Android adds the Capacitor shell and native bridges. Shared web changes can affect iOS behavior even when made from the Android checkout. Sync or merge shared code deliberately and only when Bill asks. If this branch is ever merged toward `master`, reconcile this Android-specific `AGENTS.md` rather than blindly overwriting the iOS/master guidance.
 
 ## Rules of engagement
 
 - Do **not** push unless Bill explicitly asks.
-- Work on `android/scaffold` in this repository unless Bill says otherwise.
-- Do not merge toward `master` or touch the iOS repository from Android sessions.
+- Work on `android/scaffold` in this checkout unless Bill says otherwise.
+- Do not checkout or edit `master` in this Android folder.
+- Do not touch the iOS checkout from Android sessions.
+- Do not merge toward `master` or delete/rename branches unless Bill explicitly asks.
 - Do not trigger Netlify, TestFlight, App Store, or production deploys.
 - Never commit `.env`, keystores, passwords, service-account JSON, or signing secrets.
 - `web/.env` is expected locally for Mapbox/weather keys and must remain untracked.
 - Use `[skip ci]` for documentation-only commits when appropriate.
+- TestFlight CI is for `master`; Android debug CI is `.github/workflows/android-build.yml` on `android/**` branches.
 
 ## Current Android state
 
-Read `docs/ANDROID_HANDOFF.md` first. As of the split:
+Read `docs/ANDROID_HANDOFF.md` first. Current state:
 
 - Android Capacitor shell and Kotlin bridges are implemented.
 - Emulator guidance, speech, device-motion, back/lifecycle handling, narrow-phone portrait fixes, and very-short-landscape Drive fixes are implemented.
