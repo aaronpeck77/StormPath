@@ -2,6 +2,10 @@
 
 This is the **Android local checkout** of the single StormPath repository. The one-repo/two-folder arrangement exists so iOS and Android sessions do not share a working tree or overwrite each other's uncommitted work.
 
+## Platform workflow — read first
+
+StormPath is one product with two platform shells. Read `docs/PLATFORM_WORKFLOW.md` before touching shared code. It defines the ownership boundaries, shared-code rules, sync checkpoints, and the reason Bill should not have to keep iOS and Android chats manually synchronized.
+
 ## Repository and workspace facts
 
 - GitHub repository: `aaronpeck77/StormPath`
