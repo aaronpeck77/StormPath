@@ -122,8 +122,13 @@ public final class StormPathCarPlay {
         interfaceController.setRootTemplate(template, animated: false) { _, _ in
             /* Once the template is on screen the window has its final bounds —
              * push a layout pass so the map drawable fills the car display
-             * instead of whatever partial frame it connected with. */
+             * instead of whatever partial frame it connected with. A second
+             * delayed pass covers late bounds settling after a scene re-attach
+             * (OEM backup camera / cluster handoff — build 661 Bill report). */
             Task { @MainActor in
+                controller.view.setNeedsLayout()
+                window.layoutIfNeeded()
+                try? await Task.sleep(nanoseconds: 400_000_000)
                 controller.view.setNeedsLayout()
                 window.layoutIfNeeded()
             }

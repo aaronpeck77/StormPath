@@ -1052,7 +1052,9 @@ export default function App() {
       const user = userLngLatRef.current;
       if (
         user &&
-        isReverseDepartGeometry(geometry, user, driveLastTravelBearingDegRef.current)
+        isReverseDepartGeometry(geometry, user, driveLastTravelBearingDegRef.current, {
+          userSpeedMps: speedMpsRef.current,
+        })
       ) {
         noteDriveDiagGeom(false, "rev-depart");
         if (import.meta.env.DEV) {

@@ -23,6 +23,10 @@ export const REJOIN_OFFSETS_NEAR_MI = [0.7, 1.1, 1.6, 2.2, 3.0] as const;
 
 /** Depart more opposite than this vs travel heading → reverse stub (hard reject). */
 export const REJOIN_REVERSE_DEPART_DELTA_DEG = 100;
+/** Skip the depart-vs-destination check inside this crow-flies radius. */
+export const NEAR_DEST_DEPART_CHECK_MAX_M = 400;
+/** Skip the depart-vs-heading check below this GPS speed (~4.5 mph). */
+export const REVERSE_DEPART_MIN_SPEED_MPS = 2;
 
 export type PickRejoinAlongOpts = {
   speedMps?: number;
@@ -73,22 +77,33 @@ export function pickLocalRejoinAlongM(
 export function isReverseDepartGeometry(
   geometry: LngLat[],
   userLngLat: LngLat,
-  headingDeg?: number | null
+  headingDeg?: number | null,
+  opts?: { userSpeedMps?: number | null }
 ): boolean {
   if (geometry.length < 2) return true;
   const depart = departBearingFromRoute(userLngLat, geometry);
   if (depart == null) return false;
 
   const end = geometry[geometry.length - 1]!;
-  const towardEnd = initialBearingDegrees(userLngLat, end);
-  if (
-    Number.isFinite(towardEnd) &&
-    headingDeltaDegrees(towardEnd, depart) > REJOIN_REVERSE_DEPART_DELTA_DEG
-  ) {
-    return true;
+  /* Near the pin, "departs away from destination" is meaningless — block
+   * routing routinely forces the first move away from the pin (build 661
+   * lunch drive: every emit rejected ~200m from dest → 132 rev-depart
+   * rejections in 11 min → companion detach flap). */
+  if (haversineMeters(userLngLat, end) > NEAR_DEST_DEPART_CHECK_MAX_M) {
+    const towardEnd = initialBearingDegrees(userLngLat, end);
+    if (
+      Number.isFinite(towardEnd) &&
+      headingDeltaDegrees(towardEnd, depart) > REJOIN_REVERSE_DEPART_DELTA_DEG
+    ) {
+      return true;
+    }
   }
 
-  if (headingDeg == null || !Number.isFinite(headingDeg)) return false;
+  /* GPS/last-travel bearing is noise below ~4 mph — backing out of a space
+   * reports a reverse heading that makes every emit look like a reverse
+   * depart. Skip the heading check until the driver is actually moving. */
+  const speedOk = (opts?.userSpeedMps ?? 10) >= REVERSE_DEPART_MIN_SPEED_MPS;
+  if (headingDeg == null || !Number.isFinite(headingDeg) || !speedOk) return false;
   return headingDeltaDegrees(headingDeg, depart) > REJOIN_REVERSE_DEPART_DELTA_DEG;
 }
 

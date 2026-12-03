@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   formatDetourRejoinDistanceM,
   hasRejoinedLockedRoute,
+  isReverseDepartGeometry,
   isReverseRejoinRoute,
   metersRemainingToRejoinOnLockedRoute,
   pickBestRejoinRoute,
   pickLocalRejoinAlongM,
   resolveRejoinAlongBasisM,
 } from "../detourRejoin";
-import type { NavRoute } from "../types";
+import type { LngLat, NavRoute } from "../types";
 
 describe("pickLocalRejoinAlongM", () => {
   it("targets a point ahead on the locked leg, not the destination", () => {
@@ -109,6 +110,32 @@ describe("isReverseRejoinRoute", () => {
       baseEtaMinutes: 4,
     };
     expect(isReverseRejoinRoute(forward, user, 45)).toBe(false);
+  });
+});
+
+describe("isReverseDepartGeometry", () => {
+  const user: [number, number] = [-77.0, 38.9];
+
+  it("skips the depart-vs-destination check inside the near-dest radius", () => {
+    /* ~200m from the pin: a south first move to wrap the block is normal
+     * block routing, not a reverse depart (build 661 lunch-lot flap). */
+    const wrap: LngLat[] = [user, [-77.0, 38.88], [-77.0, 38.9018]];
+    expect(isReverseDepartGeometry(wrap, user, null)).toBe(false);
+  });
+
+  it("still rejects a depart away from a far destination", () => {
+    const loop: LngLat[] = [user, [-77.0, 39.05], [-76.9, 39.05], [-76.9, 38.7]];
+    expect(isReverseDepartGeometry(loop, user, null)).toBe(true);
+  });
+
+  it("skips the heading check at parking speed but enforces it when moving", () => {
+    /* Depart south, heading north, end due east ~5 km — towardEnd delta is
+     * 90° so only the heading check can catch it. */
+    const south: LngLat[] = [user, [-77.0, 38.88], [-76.94, 38.9]];
+    expect(isReverseDepartGeometry(south, user, 0, { userSpeedMps: 0.5 })).toBe(false);
+    expect(isReverseDepartGeometry(south, user, 0, { userSpeedMps: 5 })).toBe(true);
+    /* Speed omitted → heading check applies (legacy callers). */
+    expect(isReverseDepartGeometry(south, user, 0)).toBe(true);
   });
 });
 
