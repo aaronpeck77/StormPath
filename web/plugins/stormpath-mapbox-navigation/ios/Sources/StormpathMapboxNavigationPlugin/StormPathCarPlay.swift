@@ -35,6 +35,10 @@ public final class StormPathCarPlay {
     /// (Audible keeps playing), and the phone web layer hides the companion.
     /// Cleared on disconnect, on a real guidance end, and on re-attach.
     private var navDetached = false
+    /* A detach caused by a rejected Core corridor is transient — the next
+     * phone-approved route re-arms the car display. A detach the driver
+     * asked for ("Unplug") stays until Resume / Plug In. */
+    private var navDetachAutoReattach = false
     private var defaultMapButtons: [CPMapButton] = []
     private var overview = false
     private var snapshotSubscription: AnyCancellable?
@@ -76,8 +80,7 @@ public final class StormPathCarPlay {
         /* Phone companion polls a separate plugin — share the flag via defaults
          * because CPTemplateApplicationScene is not always visible to that check. */
         UserDefaults.standard.set(true, forKey: "stormpath.car.sceneConnected")
-        navDetached = false
-        UserDefaults.standard.set(false, forKey: "stormpath.car.navDetached")
+        setNavDetached(false)
 
         let map = NavigationMapView(
             location: locationSubject.compactMap { $0 }.eraseToAnyPublisher(),
@@ -167,16 +170,14 @@ public final class StormPathCarPlay {
         interfaceController = nil
         window = nil
         isConnected = false
-        navDetached = false
+        setNavDetached(false)
         UserDefaults.standard.set(false, forKey: "stormpath.car.sceneConnected")
-        UserDefaults.standard.set(false, forKey: "stormpath.car.navDetached")
     }
 
     // MARK: Phone guidance
 
     func guidanceStarted(routes: NavigationRoutes) {
-        navDetached = false
-        UserDefaults.standard.set(false, forKey: "stormpath.car.navDetached")
+        setNavDetached(false)
         guiding = true
         self.routes = routes
         idleLocation.stopUpdatingLocation()
@@ -200,8 +201,17 @@ public final class StormPathCarPlay {
     /// silently re-attach; an already-guiding car updates in place.
     func applyGuidanceRoutes(_ routes: NavigationRoutes) {
         if navDetached {
-            self.routes = routes
-            return
+            /* Reject-detach is transient: the phone refusing ONE Core
+             * corridor must not unplug the car for the rest of the trip —
+             * the next approved route re-arms the display. A user Unplug
+             * stays unplugged until Resume / Plug In. */
+            if navDetachAutoReattach {
+                setNavDetached(false)
+                configureNavigationBar()
+            } else {
+                self.routes = routes
+                return
+            }
         }
         if guiding {
             routesChanged(routes)
@@ -222,8 +232,7 @@ public final class StormPathCarPlay {
          * button must not survive the trip it belonged to. detachToPhone()
          * re-arms the flag itself after this teardown runs. */
         if navDetached {
-            navDetached = false
-            UserDefaults.standard.set(false, forKey: "stormpath.car.navDetached")
+            setNavDetached(false)
             configureNavigationBar()
         }
         guard guiding else { return }
@@ -263,14 +272,26 @@ public final class StormPathCarPlay {
      * so the rest of CarPlay (Audible, calls) keeps working — the idle car
      * map shows a Resume button that re-arms this same trip on the car.
      */
-    func detachToPhone() {
-        guard isConnected, guiding, !navDetached else { return }
+    func detachToPhone(autoReattach: Bool = false) {
+        if navDetached {
+            /* Already detached — an explicit Unplug still wins over a prior
+             * reject-detach so user intent can't flip into auto-reattach. */
+            if !autoReattach { setNavDetached(true, autoReattach: false) }
+            return
+        }
+        guard isConnected, guiding else { return }
         /* guidanceEnded tears down the display AND clears navDetached — set
          * the flag after it runs, then reconfigure the bar to show Resume. */
         guidanceEnded(arrived: false)
-        navDetached = true
-        UserDefaults.standard.set(true, forKey: "stormpath.car.navDetached")
+        setNavDetached(true, autoReattach: autoReattach)
         configureNavigationBar()
+    }
+
+    private func setNavDetached(_ detached: Bool, autoReattach: Bool = false) {
+        navDetached = detached
+        navDetachAutoReattach = detached ? autoReattach : false
+        UserDefaults.standard.set(detached, forKey: "stormpath.car.navDetached")
+        UserDefaults.standard.set(navDetachAutoReattach, forKey: "stormpath.car.navDetachAutoReattach")
     }
 
     // MARK: Template callbacks

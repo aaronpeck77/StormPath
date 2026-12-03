@@ -222,7 +222,10 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func rejectGuidanceRoute(_ call: CAPPluginCall) {
         Task { @MainActor [weak self] in
             self?.pendingNavRoutes = nil
-            StormPathCarPlay.shared.detachToPhone()
+            /* A rejected corridor is transient — mark it so the NEXT approved
+             * route re-arms the car instead of leaving the display unplugged
+             * until a manual Resume / Plug In. */
+            StormPathCarPlay.shared.detachToPhone(autoReattach: true)
             call.resolve(["rejected": true])
         }
     }
@@ -267,8 +270,10 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
                 /* Ghost-companion escape hatch: if the presence flag/scene state
                  * is wrong, the visible Unplug button must still give the phone
                  * its map back. A real later CarPlay connect or guidance start
-                 * clears navDetached, so this cannot stick to the next trip. */
+                 * clears navDetached, so this cannot stick to the next trip.
+                 * User-initiated: never auto-reattach. */
                 UserDefaults.standard.set(true, forKey: "stormpath.car.navDetached")
+                UserDefaults.standard.set(false, forKey: "stormpath.car.navDetachAutoReattach")
                 call.resolve(["detached": true, "forced": true])
                 return
             }

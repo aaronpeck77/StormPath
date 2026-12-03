@@ -1054,12 +1054,14 @@ export default function App() {
         user &&
         isReverseDepartGeometry(geometry, user, driveLastTravelBearingDegRef.current)
       ) {
+        noteDriveDiagGeom(false, "rev-depart");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — reverse depart toward dest");
         }
         return false;
       }
       if (routeDoublesBack(geometry)) {
+        noteDriveDiagGeom(false, "doubles-back");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — line returns to a point already passed");
         }
@@ -1067,6 +1069,7 @@ export default function App() {
       }
       const userPos = userLngLatRef.current;
       if (routeInitialHeadAwayLoop(geometry, userPos)) {
+        noteDriveDiagGeom(false, "head-away");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — initial loop away from destination when ahead");
         }
@@ -1082,6 +1085,7 @@ export default function App() {
           travelHeadingDeg: driveLastTravelBearingDegRef.current,
         })
       ) {
+        noteDriveDiagGeom(false, "missed-turn");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — turn is already too late");
         }
@@ -1102,6 +1106,7 @@ export default function App() {
           savedGoGeom?.length &&
           !routeGeometryAgreesWithLocked(geometry, savedGoGeom)
         ) {
+          noteDriveDiagGeom(false, "saved-diverge");
           return false;
         }
       }

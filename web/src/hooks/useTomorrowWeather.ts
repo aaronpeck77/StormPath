@@ -441,8 +441,10 @@ export function useTomorrowRouteForecast(
       return;
     }
 
-    const hasProvider = weatherKitEnabled || Boolean(apiKey);
-    if (!hasProvider || !waypoints) {
+    /* Only a missing corridor bails out — a missing key does NOT: Open-Meteo
+     * is keyless and still fills the lanes (Bill, Dec 3: no-key device left
+     * Temp/Precip dead because this bail skipped the whole fetch). */
+    if (!waypoints) {
       if (force) {
         setRefreshBlocked("Route weather unavailable — no API key or route shape.");
       }
@@ -503,6 +505,13 @@ export function useTomorrowRouteForecast(
     const runFetch = async (): Promise<RouteForecast> => {
       try {
         let f: RouteForecast;
+        if (!weatherKitEnabled && !apiKey) {
+          /* Keyless build/device: Open-Meteo is the only provider — go
+           * straight to it so corridor Temp/Precip still populate. */
+          const om = await fetchOpenMeteoRouteForecast(waypoints!, ac.signal);
+          if (!om?.intervals.length) throw new Error("route forecast unavailable");
+          return om;
+        }
         if (weatherKitEnabled) {
           f = await fetchWeatherKitRouteForecast(waypoints!, ac.signal, bypass);
           if (
