@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatArrivalClockCompact, formatArrivalClockParts } from "../formatEta";
+import { formatCarPlayDistance } from "../../utils/formatDistance";
 
 const SEATTLE: [number, number] = [-122.33, 47.61];
 const CHICAGO: [number, number] = [-87.63, 41.88];
@@ -36,5 +37,12 @@ describe("formatArrivalClockCompact", () => {
     const label = formatArrivalClockCompact(atMs, { destLngLat: CHICAGO, nowMs });
     expect(label).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun/);
     expect(label).toMatch(/^\d{1,2}:\d{2}[ap]/);
+  });
+});
+
+describe("formatCarPlayDistance", () => {
+  it("keeps tenths past 10 miles so the phone mirrors the car trip card", () => {
+    expect(formatCarPlayDistance(19_472, true)).toBe("12.1 mi");
+    expect(formatCarPlayDistance(12_312, false)).toBe("12.3 km");
   });
 });

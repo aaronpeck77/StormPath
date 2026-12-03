@@ -2081,6 +2081,18 @@ export default function App() {
     effectiveUserLngLat,
   });
 
+  /* Companion headline mirrors the exact Core estimates CarPlay just drew —
+   * the phone's scaled ETA can disagree by ~10 min/mi on a long live window. */
+  const carPlayEtaMinutes = useMemo(() => {
+    const sec = nativeNavGuidance?.durationRemainingSec;
+    if (sec == null || !Number.isFinite(sec)) return driveEtaMinutes;
+    return sec > 0 ? Math.max(sec, 60) / 60 : 0;
+  }, [nativeNavGuidance?.durationRemainingSec, driveEtaMinutes]);
+  const carPlayDistanceRemainingM = useMemo(() => {
+    const m = nativeNavGuidance?.remainingM;
+    return m != null && Number.isFinite(m) ? Math.max(0, m) : driveDistanceRemainingM;
+  }, [nativeNavGuidance?.remainingM, driveDistanceRemainingM]);
+
   /** Shared by the Tools sheet and Stormy's "share my ETA" — null when no trip is live. */
   const etaShareData = useMemo<EtaShareData | null>(
     () =>
@@ -3384,7 +3396,8 @@ export default function App() {
       {showCarPlayCompanion ? (
         <CarPlayCompanionView
           destinationLabel={destinationLabel}
-          etaMinutes={driveEtaMinutes ?? null}
+          etaMinutes={carPlayEtaMinutes}
+          distanceRemainingM={carPlayDistanceRemainingM}
           advisoryLine={carPlayAdvisoryLine}
           speedLimitMph={speedLimitDisplayMph}
           conditions={{
@@ -3439,6 +3452,8 @@ export default function App() {
           useMiles={roadUsesMiles(effectiveUserLngLat)}
           onEndTrip={handleStopAndClear}
           onUnplug={() => void detachCarPlayGuidance()}
+          onOpenInfo={() => setAboutOpen(true)}
+          onOpenTools={() => setToolsOpen(true)}
           onRefreshWeather={handleRefreshRouteInfoWeather}
           weatherRefreshing={routeInfoWeatherRefreshing}
           weatherRefreshNote={routeInfoRefreshNote}

@@ -172,4 +172,13 @@ describe("CarPlay native bridge", () => {
     expect(navPluginSwift).toContain('UserDefaults.standard.set(true, forKey: "stormpath.car.navDetached")');
     expect(navPluginSwift).toContain('"forced": true');
   });
+
+  it("keeps Core route candidates off CarPlay until the phone guard commits them", () => {
+    expect(navPluginSwift).toContain("pendingNavRoutes = navigationRoutes");
+    expect(navPluginSwift).toContain("pendingNavRoutes = routes");
+    expect(navPluginSwift).toContain("commitGuidanceRoute");
+    expect(carPlaySwift).toContain("applyGuidanceRoutes");
+    expect(navPluginSwift).not.toContain("StormPathCarPlay.shared.routesChanged(routes)");
+    expect(navPluginSwift).toContain('"durationRemainingSec": progress.durationRemaining');
+  });
 });

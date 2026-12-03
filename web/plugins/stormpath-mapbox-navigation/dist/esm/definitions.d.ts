@@ -30,6 +30,8 @@ export type NativeNavProgressEvent = {
   stepIndex: number;
   /** Meters remaining on the current step (to the upcoming maneuver). */
   stepRemainingM?: number;
+  /** Seconds remaining on the exact route CarPlay displays. */
+  durationRemainingSec?: number;
   instruction?: string | null;
   /** Road name for the step currently being traveled. */
   currentRoadName?: string | null;
@@ -64,6 +66,9 @@ export type NativeNavProgressEvent = {
 export type NativeNavGuidance = {
   stepIndex: number;
   stepRemainingM: number | null;
+  /** Exact Core route estimates — the same values the CarPlay trip card draws. */
+  remainingM?: number | null;
+  durationRemainingSec?: number | null;
   instruction: string | null;
   currentRoadName?: string | null;
   currentRoadRef?: string | null;
@@ -137,6 +142,10 @@ export interface StormpathMapboxNavigationPlugin {
   setCarPlayAlternates(options: {
     lines: [number, number][][];
   }): Promise<{ ok: boolean; count: number }>;
+  /** JS Go-lock guard approved the latest Core route; only then may CarPlay draw it. */
+  commitGuidanceRoute(): Promise<{ applied: boolean }>;
+  /** JS rejected the latest Core route; detach car guidance so it cannot show the bad line. */
+  rejectGuidanceRoute(): Promise<{ rejected: boolean }>;
   stop(): Promise<void>;
   /**
    * End a CarPlay guidance session the phone is no longer in.

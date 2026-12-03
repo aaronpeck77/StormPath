@@ -163,8 +163,8 @@ export function useNativeNavSession(opts: {
   /**
    * Confirmed off-route latch owned by the DIY poll. While true, a mid-trip
    * Core `routeChanged` that reaches the driver is the recovery itself — the
-   * same line CarPlay already navigates — so it force-adopts instead of being
-   * rejected for diverging from the corridor the driver just left.
+   * line CarPlay will navigate once committed — so it force-adopts instead of
+   * being rejected for diverging from the corridor the driver just left.
    */
   offRouteConfirmedRef?: MutableRefObject<boolean>;
 }) {
@@ -371,6 +371,14 @@ export function useNativeNavSession(opts: {
             e.stepRemainingM != null && Number.isFinite(e.stepRemainingM)
               ? Math.max(0, e.stepRemainingM)
               : null;
+          const remainingM =
+            e.remainingM != null && Number.isFinite(e.remainingM)
+              ? Math.max(0, e.remainingM)
+              : null;
+          const durationRemainingSec =
+            e.durationRemainingSec != null && Number.isFinite(e.durationRemainingSec)
+              ? Math.max(0, e.durationRemainingSec)
+              : null;
           const roadName =
             typeof e.currentRoadName === "string" && e.currentRoadName.trim()
               ? e.currentRoadName.trim()
@@ -382,6 +390,8 @@ export function useNativeNavSession(opts: {
           setGuidance({
             stepIndex: Number.isFinite(e.stepIndex) ? e.stepIndex : 0,
             stepRemainingM: stepRem,
+            remainingM,
+            durationRemainingSec,
             instruction: instr,
             currentRoadName: roadName,
             currentRoadRef: roadRef,
@@ -450,6 +460,10 @@ export function useNativeNavSession(opts: {
           const adopted =
             onRouteGeometryRef.current(geom, { force, offRouteRecovery }) !== false;
           if (!adopted) {
+            /* The candidate never reached CarPlay (native waits for commit).
+             * If the car was already guiding, detach it too — otherwise its
+             * banner would keep following the rejected Core corridor. */
+            void StormpathMapboxNavigation.rejectGuidanceRoute().catch(() => undefined);
             /* Session-start fastest steal — keep Core alive so off-route can still reroute.
              * Mid-trip rejection is different: Core is now navigating a corridor we
              * refused to draw, so its stepIndex/instruction no longer match our step
@@ -473,6 +487,9 @@ export function useNativeNavSession(opts: {
             return;
           }
           nativeAbandonedRef.current = false;
+          /* Phone approved this corridor — now let the native map / CarPlay
+           * swap from the last approved line to this one. */
+          void StormpathMapboxNavigation.commitGuidanceRoute().catch(() => undefined);
           coreRerouteHealthRef.current = {
             ...coreRerouteHealthRef.current,
             abandoned: false,

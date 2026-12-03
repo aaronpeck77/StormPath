@@ -34,6 +34,18 @@ export class StormpathMapboxNavigationWeb extends WebPlugin {
     return { ok: true, count: options?.points?.length ?? 0 };
   }
 
+  async setCarPlayAlternates(options) {
+    return { ok: true, count: options?.lines?.length ?? 0 };
+  }
+
+  async commitGuidanceRoute() {
+    return { applied: false };
+  }
+
+  async rejectGuidanceRoute() {
+    return { rejected: false };
+  }
+
   async stop() {}
 
   async stopOrphanedGuidance() {

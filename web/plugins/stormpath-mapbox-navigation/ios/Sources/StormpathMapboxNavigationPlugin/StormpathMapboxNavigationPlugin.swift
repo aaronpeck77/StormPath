@@ -26,6 +26,8 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setNativeMapVisible", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setRoadControls", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setCarPlayAlternates", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "commitGuidanceRoute", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "rejectGuidanceRoute", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopOrphanedGuidance", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "detachCarPlayGuidance", returnType: CAPPluginReturnPromise),
@@ -65,7 +67,10 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Nil at init — create on the main actor. Do not `= DriveNativeMap()` here.
     private var nativeMap: DriveNativeMap?
     private var pendingNativeMapVisible = false
+    /// Routes approved by the JS Go-lock guard — the only routes CarPlay may show.
     private var lastNavRoutes: NavigationRoutes?
+    /// Latest Core routeChanged candidate awaiting JS approval. Never shown on CarPlay.
+    private var pendingNavRoutes: NavigationRoutes?
     /// Fingerprint of the last prepared / started corridor so Go can skip a second plan.
     private var preparedRouteKey = ""
     /// Bumped on every tearDown so an in-flight prepare cannot install a stale provider after Go.
@@ -193,6 +198,32 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         Task { @MainActor in
             StormPathCarPlay.shared.setAlternates(lines)
             call.resolve(["ok": true, "count": lines.count])
+        }
+    }
+
+    /// JS Go-lock guard approved this Core route. Only now may it reach the
+    /// native Drive map / CarPlay — Core candidates are never driver-facing.
+    @objc func commitGuidanceRoute(_ call: CAPPluginCall) {
+        Task { @MainActor [weak self] in
+            guard let self, self.sessionActive, let routes = self.pendingNavRoutes else {
+                call.resolve(["applied": false])
+                return
+            }
+            self.pendingNavRoutes = nil
+            self.lastNavRoutes = routes
+            self.nativeMap?.show(routes: routes)
+            StormPathCarPlay.shared.applyGuidanceRoutes(routes)
+            call.resolve(["applied": true])
+        }
+    }
+
+    /// JS rejected a Core candidate. If CarPlay was already guiding, detach it
+    /// rather than let the car keep navigating a corridor the phone refused.
+    @objc func rejectGuidanceRoute(_ call: CAPPluginCall) {
+        Task { @MainActor [weak self] in
+            self?.pendingNavRoutes = nil
+            StormPathCarPlay.shared.detachToPhone()
+            call.resolve(["rejected": true])
         }
     }
 
@@ -535,12 +566,11 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
                     startLegIndex: 0
                 )
                 sessionActive = true
-                lastNavRoutes = navigationRoutes
-                if hotReplace {
-                    StormPathCarPlay.shared.routesChanged(navigationRoutes)
-                } else {
-                    StormPathCarPlay.shared.guidanceStarted(routes: navigationRoutes)
-                }
+                /* Core's calculated route is only a candidate until the JS
+                 * Go-lock guard approves it. CarPlay and the native map must
+                 * keep the last approved line — a rejected reroute can look
+                 * like a huge unsafe loop and must never reach the driver. */
+                pendingNavRoutes = navigationRoutes
                 preparedRouteKey = key
                 emitRouteGeometry(from: navigationRoutes)
                 if pendingNativeMapVisible {
@@ -701,6 +731,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         var payload: [String: Any] = [
             "alongM": alongM,
             "remainingM": remainingM,
+            "durationRemainingSec": progress.durationRemaining,
             "onRoute": true,
             "stepIndex": stepIndex,
             "stepRemainingM": stepRemainingM,
@@ -806,9 +837,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         let geometry: [[String: Double]] = coords.map { c in
             ["lng": c.longitude, "lat": c.latitude]
         }
-        lastNavRoutes = routes
-        nativeMap?.show(routes: routes)
-        StormPathCarPlay.shared.routesChanged(routes)
+        pendingNavRoutes = routes
         notifyListeners("routeChanged", data: [
             "geometry": geometry,
             "turnSteps": turnStepsPayload(from: routes),
@@ -830,6 +859,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
             poseHold.reset()
             followCam.reset()
             lastNavRoutes = nil
+            pendingNavRoutes = nil
             preparedRouteKey = ""
             pendingNativeMapVisible = false
             return
@@ -864,6 +894,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         poseHold.reset()
         followCam.reset()
         lastNavRoutes = nil
+        pendingNavRoutes = nil
         preparedRouteKey = ""
         pendingNativeMapVisible = false
         /* Keep navigationProvider until prepare / Go tearDown replaces it. */
@@ -882,6 +913,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
             poseHold.reset()
             followCam.reset()
             lastNavRoutes = nil
+            pendingNavRoutes = nil
             preparedRouteKey = ""
             pendingNativeMapVisible = false
             return
@@ -922,6 +954,7 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         poseHold.reset()
         followCam.reset()
         lastNavRoutes = nil
+        pendingNavRoutes = nil
         preparedRouteKey = ""
         pendingNativeMapVisible = false
     }

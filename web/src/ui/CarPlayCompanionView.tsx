@@ -3,7 +3,7 @@ import {
   formatCarDestinationAddress,
   type CarConditionsInput,
 } from "../services/carSessionPublish";
-import { formatDistanceShort } from "../utils/formatDistance";
+import { formatCarPlayDistance } from "../utils/formatDistance";
 import { formatMinutesAsHoursMinutes } from "./formatEta";
 import { formatRouteAlertTiming, isAlertExpired } from "../nav/routeAlertTiming";
 import type { LngLat, RouteTurnStep } from "../nav/types";
@@ -59,8 +59,10 @@ export type CarPlayCompanionRail = {
 
 type Props = {
   destinationLabel: string | null;
-  /** Live minutes-remaining estimate (same source the car sees). */
+  /** Exact Core minutes-remaining estimate — the same value the car trip card draws. */
   etaMinutes: number | null;
+  /** Exact Core meters-remaining estimate — the same value the car trip card draws. */
+  distanceRemainingM?: number | null;
   advisoryLine: string | null;
   /** Sourced posted limit only — null hides the chip. */
   speedLimitMph: number | null;
@@ -79,6 +81,9 @@ type Props = {
    * keeps running on the phone map. CarPlay stays connected; the car's idle
    * map offers Resume to re-attach. */
   onUnplug: () => void;
+  /** Normal map chrome the companion still needs — About/info and Tools overlays. */
+  onOpenInfo?: () => void;
+  onOpenTools?: () => void;
   /** Manual re-pull of route forecast + radar — same pipeline as the map
    * view's Route Info refresh. Graphs poll on intervals otherwise. */
   onRefreshWeather?: () => void;
@@ -192,8 +197,12 @@ function CarPlayCompanionBody(p: Props) {
   const along = Math.min(Math.max(0, p.conditions.userAlongMeters), total);
   const railAlong = Math.min(Math.max(0, r.progressAlongM), railTotal);
   const pct = railTotal > 0 ? railAlong / railTotal : (total > 0 ? along / total : 0);
-  const remainingM = Math.max(0, total - along);
-  const dist = formatDistanceShort(remainingM, p.useMiles);
+  const phoneRemainingM = Math.max(0, total - along);
+  const remainingM =
+    p.distanceRemainingM != null && Number.isFinite(p.distanceRemainingM)
+      ? Math.max(0, p.distanceRemainingM)
+      : phoneRemainingM;
+  const dist = formatCarPlayDistance(remainingM, p.useMiles);
   const arrive =
     p.etaMinutes != null && Number.isFinite(p.etaMinutes)
       ? new Date(Date.now() + p.etaMinutes * 60_000)
@@ -323,6 +332,32 @@ function CarPlayCompanionBody(p: Props) {
           <span className="cp-companion__chip cp-companion__chip--dim">
             {Math.round(pct * 100)}% there
           </span>
+          {p.onOpenInfo || p.onOpenTools ? (
+            <div className="cp-companion__meta-actions">
+              {p.onOpenInfo ? (
+                <button
+                  type="button"
+                  className="cp-companion__actionbtn"
+                  onClick={p.onOpenInfo}
+                  aria-label="StormPath info"
+                  title="StormPath info"
+                >
+                  ⓘ
+                </button>
+              ) : null}
+              {p.onOpenTools ? (
+                <button
+                  type="button"
+                  className="cp-companion__actionbtn"
+                  onClick={p.onOpenTools}
+                  aria-label="StormPath Tools"
+                  title="StormPath Tools"
+                >
+                  Tools
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </section>
 

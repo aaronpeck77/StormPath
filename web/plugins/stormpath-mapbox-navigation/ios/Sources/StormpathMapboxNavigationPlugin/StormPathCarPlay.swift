@@ -195,6 +195,21 @@ public final class StormPathCarPlay {
         startTripIfNeeded()
     }
 
+    /// Install a route only after the phone's Go-lock guard approves it.
+    /// A detached car keeps the approved route for Resume but must not
+    /// silently re-attach; an already-guiding car updates in place.
+    func applyGuidanceRoutes(_ routes: NavigationRoutes) {
+        if navDetached {
+            self.routes = routes
+            return
+        }
+        if guiding {
+            routesChanged(routes)
+        } else {
+            guidanceStarted(routes: routes)
+        }
+    }
+
     func progressChanged(_ progress: RouteProgress, location: CLLocation) {
         guard guiding else { return }
         locationSubject.send(location)
