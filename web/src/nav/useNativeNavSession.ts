@@ -131,7 +131,7 @@ export function useNativeNavSession(opts: {
    */
   onRouteGeometry: (
     geometry: LngLat[],
-    opts?: { force?: boolean; offRouteRecovery?: boolean }
+    opts?: { force?: boolean; offRouteRecovery?: boolean; ownRestart?: boolean }
   ) => boolean | void;
   /** Optional: arrive / hard error — App may End trip. */
   onSessionEnded?: (reason: "arrived" | "cancelled" | "error", message?: string) => void;
@@ -218,6 +218,10 @@ export function useNativeNavSession(opts: {
   const corridorAdoptedRef = useRef(false);
   /** First Core `routeChanged` this session — later ones are mid-trip reroutes. */
   const firstRouteChangedRef = useRef(true);
+  /* Set when WE restart Core mid-trip (replan / target edit). Its first
+   * routeChanged is the corridor Core actually navigates now — agreement is
+   * relaxed for that one emit so phone, voice, and car stay on one line. */
+  const ownRestartPendingRef = useRef(false);
   const poseHoldRef = useRef(createNativeDrivePoseHold());
   const followCamRef = useRef(createNativeDriveFollowCam());
   const listenersRef = useRef<{ remove: () => Promise<void> }[]>([]);
@@ -411,6 +415,7 @@ export function useNativeNavSession(opts: {
             shouldHandoffLiveTripWindow(liveW, alongOnPlan)
           ) {
             nativeRestartingRef.current = true;
+            ownRestartPendingRef.current = true;
             void stopNative()
               .then(() => {
                 startedForNavRef.current = true;
@@ -457,8 +462,10 @@ export function useNativeNavSession(opts: {
                 }),
                 driverPrefersAlternate: routingPreferenceRef?.current === "alternate",
               });
+          const ownRestart = ownRestartPendingRef.current;
+          ownRestartPendingRef.current = false;
           const adopted =
-            onRouteGeometryRef.current(geom, { force, offRouteRecovery }) !== false;
+            onRouteGeometryRef.current(geom, { force, offRouteRecovery, ownRestart }) !== false;
           if (!adopted) {
             /* The candidate never reached CarPlay (native waits for commit).
              * If the car was already guiding, detach it too — otherwise its
@@ -514,6 +521,7 @@ export function useNativeNavSession(opts: {
           if (!isPlanDestinationArrival(c.destLngLat, c.userLngLat, w)) {
             if (nativeRestartingRef.current) return;
             nativeRestartingRef.current = true;
+            ownRestartPendingRef.current = true;
             void stopNative()
               .then(() => {
                 startedForNavRef.current = true;
@@ -678,6 +686,10 @@ export function useNativeNavSession(opts: {
       startedForNavRef.current = true;
       const ok = await startNative();
       noteDriveDiagNativeRestart(ok);
+      /* Core recomputes without our rejoin waypoints — its first emit may
+       * diverge from the just-adopted corridor. The next routeChanged gets
+       * the relaxed agreement tier instead of a desync reject loop. */
+      if (ok) ownRestartPendingRef.current = true;
       return ok;
     } finally {
       nativeRestartingRef.current = false;

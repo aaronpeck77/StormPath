@@ -973,7 +973,7 @@ export default function App() {
   }, [offRouteGuidanceRoute?.geometry]);
 
   const adoptLockedRouteGeometry = useCallback(
-    (geometry: LngLat[], opts?: { force?: boolean }): boolean => {
+    (geometry: LngLat[], opts?: { force?: boolean; ownRestart?: boolean }): boolean => {
       if (geometry.length < 2) return false;
       const next = geometry.map(([a, b]) => [a, b] as LngLat);
       const goGeom = navGoGeometryRef.current;
@@ -981,7 +981,7 @@ export default function App() {
        * Go lock at session start. Mid-trip Core reroutes / soft restarts MUST pass
        * force — otherwise alongM advances on the new line while the blue line stays
        * frozen on the old corridor (empty Drive line). */
-      if (!shouldAdoptNativeRouteGeometry(next, goGeom, Boolean(opts?.force))) {
+      if (!shouldAdoptNativeRouteGeometry(next, goGeom, Boolean(opts?.force), Boolean(opts?.ownRestart))) {
         noteDriveDiagGeom(false, opts?.force ? "forced-rej" : "go-guard");
         if (import.meta.env.DEV) {
           console.info(
@@ -990,10 +990,12 @@ export default function App() {
         }
         return false;
       }
-      const apply = nativeGeometryApplyPolicy(Boolean(opts?.force));
+      /* ownRestart applies like force: the just-emitted corridor IS what Core
+       * now navigates — the drawn line, steps, and voice must move together. */
+      const apply = nativeGeometryApplyPolicy(Boolean(opts?.force) || Boolean(opts?.ownRestart));
       /* Session-start refine: keep the Go-locked polyline. Replacing it and bumping
        * epoch reset snap/along every Core emit and made the puck leap. */
-      if (!shouldReplaceGoPolylineOnNativeAdopt(Boolean(opts?.force), Boolean(goGeom && goGeom.length >= 2))) {
+      if (!shouldReplaceGoPolylineOnNativeAdopt(Boolean(opts?.force) || Boolean(opts?.ownRestart), Boolean(goGeom && goGeom.length >= 2))) {
         return true;
       }
       navigationGuidanceGeometryRef.current = next;
@@ -1047,10 +1049,18 @@ export default function App() {
    * mid-trip reroute). Never silently replace a chosen alternate with Core "fastest."
    */
   const onNativeRouteGeometry = useCallback(
-    (geometry: LngLat[], opts?: { force?: boolean; offRouteRecovery?: boolean }): boolean => {
+    (geometry: LngLat[], opts?: { force?: boolean; offRouteRecovery?: boolean; ownRestart?: boolean }): boolean => {
       if (geometry.length < 2) return false;
+      const force = Boolean(opts?.force);
+      const ownRestart = Boolean(opts?.ownRestart);
+      /* Forced (off-corridor recovery) and own-restart emits are expected to
+       * turn back to reach the driver — the session-start shape guards would
+       * reject the very corridor that recovers us (build 663: 98 rev-depart
+       * rejects through a 5-min off-route → CarPlay idle for half a trip). */
+      const shapeGuards = !(force || ownRestart);
       const user = userLngLatRef.current;
       if (
+        shapeGuards &&
         user &&
         isReverseDepartGeometry(geometry, user, driveLastTravelBearingDegRef.current, {
           userSpeedMps: speedMpsRef.current,
@@ -1062,7 +1072,7 @@ export default function App() {
         }
         return false;
       }
-      if (routeDoublesBack(geometry)) {
+      if (shapeGuards && routeDoublesBack(geometry)) {
         noteDriveDiagGeom(false, "doubles-back");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — line returns to a point already passed");
@@ -1070,14 +1080,13 @@ export default function App() {
         return false;
       }
       const userPos = userLngLatRef.current;
-      if (routeInitialHeadAwayLoop(geometry, userPos)) {
+      if (shapeGuards && routeInitialHeadAwayLoop(geometry, userPos)) {
         noteDriveDiagGeom(false, "head-away");
         if (import.meta.env.DEV) {
           console.info("[nav] ignored Core reroute — initial loop away from destination when ahead");
         }
         return false;
       }
-      const force = Boolean(opts?.force);
       if (
         force &&
         user &&
@@ -1116,12 +1125,12 @@ export default function App() {
        * consent classifier can offer return-to-original on material changes. */
       const prevGoGeom =
         opts?.offRouteRecovery && force ? navGoGeometryRef.current : null;
-      const adopted = adoptLockedRouteGeometry(geometry, { force });
+      const adopted = adoptLockedRouteGeometry(geometry, { force, ownRestart });
       if (!adopted) return false;
       const lockedId =
         lockedNavigationRouteIdRef.current ?? orderedRouteIds[0] ?? primaryRouteId;
       if (!lockedId) return true;
-      const apply = nativeGeometryApplyPolicy(force);
+      const apply = nativeGeometryApplyPolicy(force || ownRestart);
       /* Session-start: keep A/B/C and the Go lock. Collapsing to one slot
        * relabeled chosen B as A and made Drive look like it stole the route. */
       if (!apply.collapsePlanToLocked) return true;

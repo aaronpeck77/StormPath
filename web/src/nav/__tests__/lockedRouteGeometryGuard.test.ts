@@ -114,6 +114,25 @@ describe("shouldAdoptNativeRouteGeometry", () => {
     const refined = locked.map(([lng, lat]) => [lng + 0.0001, lat] as LngLat);
     expect(shouldAdoptNativeRouteGeometry(refined, locked, false)).toBe(true);
   });
+
+  it("relaxes agreement only for an emit answering our own restart", () => {
+    /* Parallel street ~500m east of the lock for most of the way — fails the
+     * strict 55%@450m tier but passes the relaxed 40%@800m tier. A restart
+     * we initiated (replan/edit) expects this kind of divergence. */
+    const parallel: LngLat[] = [
+      locked[0]!,
+      [-86.786, 36.165],
+      [-86.806, 36.175],
+      [-86.816, 36.185],
+      locked[locked.length - 1]!,
+    ];
+    expect(shouldAdoptNativeRouteGeometry(parallel, locked, false)).toBe(false);
+    expect(shouldAdoptNativeRouteGeometry(parallel, locked, false, true)).toBe(true);
+  });
+
+  it("still rejects a wildly divergent corridor even after our restart", () => {
+    expect(shouldAdoptNativeRouteGeometry(fastestFork, locked, false, true)).toBe(false);
+  });
 });
 
 describe("shouldForceAdoptOffRouteNativeGeometry", () => {

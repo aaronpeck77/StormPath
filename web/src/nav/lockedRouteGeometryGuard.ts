@@ -14,6 +14,14 @@ export const LOCKED_ROUTE_AGREE_SAMPLE_STEP_M = 400;
 export const LOCKED_ROUTE_AGREE_MAX_LATERAL_M = 450;
 /** Fraction of candidate samples that must sit on the locked corridor. */
 export const LOCKED_ROUTE_AGREE_MIN_FRACTION = 0.55;
+/**
+ * Relaxed tier for emits that answer a restart WE initiated (replan / edit):
+ * Core recomputes without our rejoin waypoints, so a legitimately different
+ * same-destination corridor is expected — adopt it so phone, voice, and car
+ * stay on one line. A wildly divergent corridor still fails (loop guard).
+ */
+export const LOCKED_ROUTE_AGREE_RELAXED_LATERAL_M = 800;
+export const LOCKED_ROUTE_AGREE_RELAXED_MIN_FRACTION = 0.4;
 
 /**
  * True when `candidate` largely follows the same corridor as `locked`.
@@ -157,12 +165,18 @@ export function nativeRouteChangedShouldForce(input: {
 export function shouldAdoptNativeRouteGeometry(
   candidate: LngLat[],
   lockedGoGeometry: LngLat[] | null | undefined,
-  force: boolean
+  force: boolean,
+  ownRestart = false
 ): boolean {
   if (candidate.length < 2) return false;
   if (force) return true;
   if (!lockedGoGeometry || lockedGoGeometry.length < 2) return true;
-  return routeGeometryAgreesWithLocked(candidate, lockedGoGeometry);
+  if (routeGeometryAgreesWithLocked(candidate, lockedGoGeometry)) return true;
+  if (!ownRestart) return false;
+  return routeGeometryAgreesWithLocked(candidate, lockedGoGeometry, {
+    maxLateralM: LOCKED_ROUTE_AGREE_RELAXED_LATERAL_M,
+    minAgreeFraction: LOCKED_ROUTE_AGREE_RELAXED_MIN_FRACTION,
+  });
 }
 
 /**
