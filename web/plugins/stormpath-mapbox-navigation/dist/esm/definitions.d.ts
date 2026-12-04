@@ -142,10 +142,14 @@ export interface StormpathMapboxNavigationPlugin {
   setCarPlayAlternates(options: {
     lines: [number, number][][];
   }): Promise<{ ok: boolean; count: number }>;
-  /** JS Go-lock guard approved the latest Core route; only then may CarPlay draw it. */
+  /** JS Go-lock guard approved the latest Core route; commit it to map/car. */
   commitGuidanceRoute(): Promise<{ applied: boolean }>;
-  /** JS rejected the latest Core route; detach car guidance so it cannot show the bad line. */
-  rejectGuidanceRoute(): Promise<{ rejected: boolean }>;
+  /**
+   * JS vetoed the latest Core route for the PHONE's line. The car still draws
+   * it — the car can only show the corridor Core is actually navigating, and
+   * hiding it leaves a blank map while voice/banners keep routing.
+   */
+  rejectGuidanceRoute(): Promise<{ rejected: boolean; displayed?: boolean }>;
   stop(): Promise<void>;
   /**
    * End a CarPlay guidance session the phone is no longer in.

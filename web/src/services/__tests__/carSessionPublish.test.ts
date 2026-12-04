@@ -173,12 +173,16 @@ describe("CarPlay native bridge", () => {
     expect(navPluginSwift).toContain('"forced": true');
   });
 
-  it("keeps Core route candidates off CarPlay until the phone guard commits them", () => {
+  it("car displays the corridor Core navigates — approved or vetoed (4.22.1 semantics)", () => {
+    /* Candidates are staged, then drawn on commit AND on reject — the car
+     * mirrors Core's truth; the phone veto owns only the phone's line. A
+     * blank car screen while voice routes is the worse failure (build 663). */
     expect(navPluginSwift).toContain("pendingNavRoutes = navigationRoutes");
     expect(navPluginSwift).toContain("pendingNavRoutes = routes");
     expect(navPluginSwift).toContain("commitGuidanceRoute");
     expect(carPlaySwift).toContain("applyGuidanceRoutes");
     expect(navPluginSwift).not.toContain("StormPathCarPlay.shared.routesChanged(routes)");
+    expect(navPluginSwift).toContain('call.resolve(["rejected": true, "displayed": routes != nil])');
     expect(navPluginSwift).toContain('"durationRemainingSec": progress.durationRemaining');
   });
 });

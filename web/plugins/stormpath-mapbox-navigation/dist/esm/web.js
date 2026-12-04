@@ -43,7 +43,7 @@ export class StormpathMapboxNavigationWeb extends WebPlugin {
   }
 
   async rejectGuidanceRoute() {
-    return { rejected: false };
+    return { rejected: false, displayed: false };
   }
 
   async stop() {}

@@ -217,16 +217,25 @@ public class StormpathMapboxNavigationPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// JS rejected a Core candidate. If CarPlay was already guiding, detach it
-    /// rather than let the car keep navigating a corridor the phone refused.
+    /// JS vetoed a Core candidate for the PHONE's line. The car can only draw
+    /// the corridor Core is actually navigating — hiding it leaves a blank
+    /// map + puck while Core's voice and banners keep routing (build 663:
+    /// "no route on CarPlay" whole trips). App Store 4.22.1 semantics: the car
+    /// mirrors Core's truth; the phone's guard protects the phone's line.
     @objc func rejectGuidanceRoute(_ call: CAPPluginCall) {
         Task { @MainActor [weak self] in
-            self?.pendingNavRoutes = nil
-            /* A rejected corridor is transient — mark it so the NEXT approved
-             * route re-arms the car instead of leaving the display unplugged
-             * until a manual Resume / Plug In. */
-            StormPathCarPlay.shared.detachToPhone(autoReattach: true)
-            call.resolve(["rejected": true])
+            guard let self else {
+                call.resolve(["rejected": false])
+                return
+            }
+            let routes = self.pendingNavRoutes
+            self.pendingNavRoutes = nil
+            if let routes, self.sessionActive {
+                self.lastNavRoutes = routes
+                self.nativeMap?.show(routes: routes)
+                StormPathCarPlay.shared.applyGuidanceRoutes(routes)
+            }
+            call.resolve(["rejected": true, "displayed": routes != nil])
         }
     }
 
