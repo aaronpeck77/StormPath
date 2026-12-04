@@ -1,8 +1,10 @@
-import { haversineMeters, initialBearingDegrees } from "./routeGeometry";
+import { bearingAlongRouteAhead } from "./routeGeometry";
 import type { LngLat, NavRoute } from "./types";
 
 /** Mapbox `bearings=` tolerance for drive replans — stay in front, not behind. */
 export const DRIVE_FORWARD_BEARING_TOLERANCE_DEG = 32;
+/** Meters of route to sample for the depart direction — past vertex noise, inside the first turn. */
+export const DEPART_BEARING_LOOKAHEAD_M = 60;
 
 export function headingDeltaDegrees(a: number, b: number): number {
   let d = Math.abs(a - b) % 360;
@@ -21,12 +23,11 @@ export function routeStartsWithUturn(r: NavRoute): boolean {
 
 export function departBearingFromRoute(userLngLat: LngLat, geometry: LngLat[]): number | null {
   if (geometry.length < 2) return null;
-  const to = geometry[1]!;
-  if (haversineMeters(userLngLat, to) < 2) {
-    if (geometry.length < 3) return null;
-    return initialBearingDegrees(userLngLat, geometry[2]!);
-  }
-  return initialBearingDegrees(userLngLat, to);
+  /* Direction of travel where the driver joins the line — NOT bearing to a
+   * raw vertex. Core emits dense vertices, so geometry[1] can sit a few
+   * meters behind the puck and make every candidate read as a reverse
+   * depart (build 662: ~every routeChanged rejected → CarPlay idled). */
+  return bearingAlongRouteAhead(userLngLat, geometry, DEPART_BEARING_LOOKAHEAD_M);
 }
 
 /**

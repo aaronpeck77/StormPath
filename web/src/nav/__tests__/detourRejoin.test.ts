@@ -137,6 +137,22 @@ describe("isReverseDepartGeometry", () => {
     /* Speed omitted → heading check applies (legacy callers). */
     expect(isReverseDepartGeometry(south, user, 0)).toBe(true);
   });
+
+  it("ignores a second vertex parked behind the puck — the line's own direction rules", () => {
+    /* Core emits dense vertices: geometry[1] sits ~56m SOUTH of the puck, so
+     * bearing user→geometry[1] pointed backwards and every candidate
+     * rejected (build 662: rej 52/114/132 rev-depart → CarPlay idle). The
+     * route itself steps back ~67m then runs ~5km north to the pin. */
+    const noisy: LngLat[] = [user, [-77.0, 38.8995], [-77.0, 38.95]];
+    expect(isReverseDepartGeometry(noisy, user, null)).toBe(false);
+  });
+
+  it("does not call a short backwards ramp a reverse depart", () => {
+    /* ~250m south ramp to a northbound arterial: the first leg opposes the
+     * pin bearing but the route's net direction over ~300m is forward. */
+    const ramp: LngLat[] = [user, [-77.0, 38.8977], [-77.001, 38.93]];
+    expect(isReverseDepartGeometry(ramp, user, null)).toBe(false);
+  });
 });
 
 describe("pickBestRejoinRoute", () => {

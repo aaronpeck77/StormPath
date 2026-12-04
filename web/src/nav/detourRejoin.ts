@@ -3,7 +3,14 @@ import {
   measureOffRouteLateral,
   OFF_ROUTE_REROUTE_EXIT_M,
 } from "./offRouteDetect";
-import { haversineMeters, initialBearingDegrees, polylineLengthMeters } from "./routeGeometry";
+import {
+  bearingAlongRouteAhead,
+  closestPointOnPolyline,
+  haversineMeters,
+  initialBearingDegrees,
+  pointAtAlongMeters,
+  polylineLengthMeters,
+} from "./routeGeometry";
 import {
   departBearingFromRoute,
   headingDeltaDegrees,
@@ -27,6 +34,13 @@ export const REJOIN_REVERSE_DEPART_DELTA_DEG = 100;
 export const NEAR_DEST_DEPART_CHECK_MAX_M = 400;
 /** Skip the depart-vs-heading check below this GPS speed (~4.5 mph). */
 export const REVERSE_DEPART_MIN_SPEED_MPS = 2;
+/**
+ * Meters of remaining route over which the net direction must oppose the
+ * destination before "departs away" counts. Long enough to absorb a ramp or
+ * jug-handle that briefly runs away from the pin; a genuinely reversed
+ * corridor still opposes across the whole window.
+ */
+export const REVERSE_DEPART_FAR_WINDOW_M = 300;
 
 export type PickRejoinAlongOpts = {
   speedMps?: number;
@@ -90,10 +104,22 @@ export function isReverseDepartGeometry(
    * lunch drive: every emit rejected ~200m from dest → 132 rev-depart
    * rejections in 11 min → companion detach flap). */
   if (haversineMeters(userLngLat, end) > NEAR_DEST_DEPART_CHECK_MAX_M) {
+    /* The route's direction of travel ~300m into its remainder — a backwards
+     * on-ramp has turned forward by then while a corridor to the wrong
+     * destination still opposes the pin bearing. */
+    const { alongMeters } = closestPointOnPolyline(userLngLat, geometry);
+    const total = polylineLengthMeters(geometry);
+    const farDepart =
+      total - alongMeters > REVERSE_DEPART_FAR_WINDOW_M + 80
+        ? bearingAlongRouteAhead(
+            pointAtAlongMeters(geometry, alongMeters + REVERSE_DEPART_FAR_WINDOW_M),
+            geometry
+          ) ?? depart
+        : depart;
     const towardEnd = initialBearingDegrees(userLngLat, end);
     if (
       Number.isFinite(towardEnd) &&
-      headingDeltaDegrees(towardEnd, depart) > REJOIN_REVERSE_DEPART_DELTA_DEG
+      headingDeltaDegrees(towardEnd, farDepart) > REJOIN_REVERSE_DEPART_DELTA_DEG
     ) {
       return true;
     }
