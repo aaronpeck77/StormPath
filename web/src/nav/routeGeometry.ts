@@ -593,8 +593,10 @@ const HIGHLIGHT_GEOMETRY_VERTEX_BUDGET = 8000;
 
 /** Drive map line: short tail behind puck, local window ahead on long trips. */
 export const DRIVE_LINE_BEHIND_M = 1500;
-/** On 100+ mi trips, only draw this far ahead — same live window Core follows. */
+/** On 100+ mi trips, full DETAIL only this far ahead — same live window Core follows. */
 export const DRIVE_LINE_AHEAD_M = LONG_TRIP_ROUTE_M;
+/** Past the window the line continues as a coarse tail so Dr still reaches the pin. */
+const DRIVE_LINE_TAIL_VERTICES = 640;
 const DRIVE_LINE_MAX_VERTICES = 24_000;
 const DRIVE_LINE_MAX_VERTICES_LONG = 14_000;
 const DRIVE_LINE_MAX_VERTICES_ULTRA = 10_000;
@@ -666,6 +668,18 @@ export function routeLineGeometryForDriveDisplay(
         : DRIVE_LINE_MAX_VERTICES;
   if (slice.length > maxVerts) {
     slice = subsamplePolylineAlongDistance(slice, maxVerts);
+  }
+  /* The live window concentrates DETAIL in the near ~100 mi, but a hard stub
+   * reads as "route cut short" (build 664). Append a coarse decimated tail so
+   * the Dr line still visibly reaches the destination pin. */
+  if (endM < total - 2) {
+    const tail = slicePolylineBetweenAlong(geometry, endM, total);
+    if (tail.length >= 2) {
+      slice = [
+        ...slice,
+        ...subsamplePolylineAlongDistance(tail, DRIVE_LINE_TAIL_VERTICES).slice(1),
+      ];
+    }
   }
   return slice.length >= 2 ? slice : geometry;
 }

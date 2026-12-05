@@ -81,24 +81,28 @@ describe("ultra-long route geometry", () => {
     expect(normalizeStoredRouteGeometry(short)).toEqual(short);
   });
 
-  it("limits drive line ahead window on long trips", () => {
+  it("keeps detail in the ahead window but still draws a coarse tail to the pin", () => {
     const totalM = LONG_TRIP_ROUTE_M + 200_000;
     const geometry = routeWithLengthM(totalM, 12_000);
     const userAlongM = totalM * 0.4;
     const slice = routeLineGeometryForDriveDisplay(geometry, userAlongM);
     const sliceLen = polylineLengthMeters(slice);
-    const maxAhead = DRIVE_LINE_AHEAD_M + DRIVE_LINE_BEHIND_M + 5000;
-    expect(sliceLen).toBeLessThan(totalM * 0.5);
-    expect(sliceLen).toBeLessThanOrEqual(maxAhead);
-    expect(sliceLen).toBeGreaterThan(DRIVE_LINE_AHEAD_M * 0.5);
+    /* The drawn line must reach the destination — a hard stub at the ~100 mi
+     * live window read as "route cut short" (build 664). */
+    expect(slice.at(-1)).toEqual(geometry.at(-1));
+    expect(sliceLen).toBeGreaterThan(DRIVE_LINE_AHEAD_M + DRIVE_LINE_BEHIND_M + 5000);
+    /* …but vertex count stays bounded — detail window + coarse tail only. */
+    expect(slice.length).toBeLessThan(12_000);
   });
 
-  it("uses a local window when along is missing instead of the full continent line", () => {
+  it("uses a coarse tail when along is missing instead of a continent-scale dense line", () => {
     const totalM = EXTREME_TRIP_ROUTE_M + 50_000;
     const geometry = routeWithLengthM(totalM, 8_000);
     const slice = routeLineGeometryForDriveDisplay(geometry, null);
-    expect(polylineLengthMeters(slice)).toBeLessThan(DRIVE_LINE_AHEAD_M + DRIVE_LINE_BEHIND_M + 8_000);
     expect(slice[0]).toEqual(geometry[0]);
+    expect(slice.at(-1)).toEqual(geometry.at(-1));
+    expect(polylineLengthMeters(slice)).toBeGreaterThan(DRIVE_LINE_AHEAD_M + DRIVE_LINE_BEHIND_M);
+    expect(slice.length).toBeLessThan(4_000);
   });
 
   it("draws full remaining leg on short trips", () => {
