@@ -973,7 +973,7 @@ export default function App() {
   }, [offRouteGuidanceRoute?.geometry]);
 
   const adoptLockedRouteGeometry = useCallback(
-    (geometry: LngLat[], opts?: { force?: boolean; ownRestart?: boolean }): boolean => {
+    (geometry: LngLat[], opts?: { force?: boolean; ownRestart?: boolean; windowed?: boolean }): boolean => {
       if (geometry.length < 2) return false;
       const next = geometry.map(([a, b]) => [a, b] as LngLat);
       const goGeom = navGoGeometryRef.current;
@@ -991,11 +991,19 @@ export default function App() {
         return false;
       }
       /* ownRestart applies like force: the just-emitted corridor IS what Core
-       * now navigates — the drawn line, steps, and voice must move together. */
-      const apply = nativeGeometryApplyPolicy(Boolean(opts?.force) || Boolean(opts?.ownRestart));
+       * now navigates — the drawn line, steps, and voice must move together.
+       * EXCEPT windowed emits: Core only navigates the ~100 mi live window, so
+       * its geometry has no tail — swapping the polyline to it stubs the line
+       * at 100 mi on every view (build 664). */
+      const applyForce = (Boolean(opts?.force) || Boolean(opts?.ownRestart)) && !opts?.windowed;
+      const apply = nativeGeometryApplyPolicy(applyForce);
       /* Session-start refine: keep the Go-locked polyline. Replacing it and bumping
-       * epoch reset snap/along every Core emit and made the puck leap. */
-      if (!shouldReplaceGoPolylineOnNativeAdopt(Boolean(opts?.force) || Boolean(opts?.ownRestart), Boolean(goGeom && goGeom.length >= 2))) {
+       * epoch reset snap/along every Core emit and made the puck leap. Windowed
+       * emits never take the line either — the locked corridor keeps the tail. */
+      if (
+        opts?.windowed ||
+        !shouldReplaceGoPolylineOnNativeAdopt(applyForce, Boolean(goGeom && goGeom.length >= 2))
+      ) {
         return true;
       }
       navigationGuidanceGeometryRef.current = next;
@@ -1049,7 +1057,7 @@ export default function App() {
    * mid-trip reroute). Never silently replace a chosen alternate with Core "fastest."
    */
   const onNativeRouteGeometry = useCallback(
-    (geometry: LngLat[], opts?: { force?: boolean; offRouteRecovery?: boolean; ownRestart?: boolean }): boolean => {
+    (geometry: LngLat[], opts?: { force?: boolean; offRouteRecovery?: boolean; ownRestart?: boolean; windowed?: boolean }): boolean => {
       if (geometry.length < 2) return false;
       const force = Boolean(opts?.force);
       const ownRestart = Boolean(opts?.ownRestart);
@@ -1125,12 +1133,12 @@ export default function App() {
        * consent classifier can offer return-to-original on material changes. */
       const prevGoGeom =
         opts?.offRouteRecovery && force ? navGoGeometryRef.current : null;
-      const adopted = adoptLockedRouteGeometry(geometry, { force, ownRestart });
+      const adopted = adoptLockedRouteGeometry(geometry, { force, ownRestart, windowed: opts?.windowed });
       if (!adopted) return false;
       const lockedId =
         lockedNavigationRouteIdRef.current ?? orderedRouteIds[0] ?? primaryRouteId;
       if (!lockedId) return true;
-      const apply = nativeGeometryApplyPolicy(force || ownRestart);
+      const apply = nativeGeometryApplyPolicy((force || ownRestart) && !opts?.windowed);
       /* Session-start: keep A/B/C and the Go lock. Collapsing to one slot
        * relabeled chosen B as A and made Drive look like it stole the route. */
       if (!apply.collapsePlanToLocked) return true;

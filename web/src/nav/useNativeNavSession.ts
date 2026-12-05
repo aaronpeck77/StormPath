@@ -131,7 +131,14 @@ export function useNativeNavSession(opts: {
    */
   onRouteGeometry: (
     geometry: LngLat[],
-    opts?: { force?: boolean; offRouteRecovery?: boolean; ownRestart?: boolean }
+    opts?: {
+      force?: boolean;
+      offRouteRecovery?: boolean;
+      ownRestart?: boolean;
+      /** Emit is only the ~100 mi live-window segment — adopt for steps/progress,
+       *  but never swap the drawn polyline or collapse the plan to a stub. */
+      windowed?: boolean;
+    }
   ) => boolean | void;
   /** Optional: arrive / hard error — App may End trip. */
   onSessionEnded?: (reason: "arrived" | "cancelled" | "error", message?: string) => void;
@@ -464,8 +471,13 @@ export function useNativeNavSession(opts: {
               });
           const ownRestart = ownRestartPendingRef.current;
           ownRestartPendingRef.current = false;
+          /* On >100 mi trips Core only navigates the live window — every emit
+           * is a ~100 mi segment with no tail. Adopt it for steps/progress, but
+           * swapping the drawn polyline or collapsing the plan to it stubs the
+           * line at 100 mi on every view (build 664). */
+          const windowed = Boolean(liveWindowRef.current && !liveWindowRef.current.isFinal);
           const adopted =
-            onRouteGeometryRef.current(geom, { force, offRouteRecovery, ownRestart }) !== false;
+            onRouteGeometryRef.current(geom, { force, offRouteRecovery, ownRestart, windowed }) !== false;
           if (!adopted) {
             /* The candidate never reached CarPlay (native waits for commit).
              * If the car was already guiding, detach it too — otherwise its
